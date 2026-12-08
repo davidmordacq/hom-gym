@@ -1,6 +1,6 @@
-// Rutina de movilidad de partida: todo el cuerpo en una sesión (unos 27 min), con más peso en tren inferior y core.
+// Rutina de movilidad de partida: todo el cuerpo en una sesión (unos 21 min), con más peso en tren inferior y core.
 // El orden (`order`) agrupa las posturas para no estar levantándose y tumbándose: de pie, a cuatro apoyos, tumbado de
-// lado, de rodillas, sentado, de pie y, para terminar, tumbado.
+// lado, de rodillas, sentado, de pie y, para terminar, en el suelo. Los huecos en `order` son ejercicios que David quitó.
 // Los vídeos son de personas reales; se comprobó que existen y se pueden incrustar (título, canal y miniatura).
 //
 // No son ejercicios de fuerza: no llevan grupos musculares ni series, sino `works` (qué trabaja), `dose` (cuánto) y
@@ -24,6 +24,18 @@ const mobility = (order, { id, name, works, dose, minutes, video, channel, notes
   videoChannel: channel,
   notes,
 })
+
+/** Ejercicios que David quitó de la rutina (2026-12-08). Se retiran una sola vez de los móviles que ya los tenían. */
+export const REMOVED_MOBILITY_IDS = ['mob-hip-flexor', 'mob-greatest-stretch', 'mob-lumbar-rotation']
+
+/** La primera versión de la cosaca (con un vídeo que la explicaba con pesa rusa), para poder sustituirla. */
+export const OLD_COSSACK = {
+  name: 'Sentadilla cosaca',
+  videoUrl: youtubeWatchUrl('EtdFWpaMbvQ'),
+  notes:
+    'De pie con las piernas muy abiertas. Baja hacia un lado doblando esa rodilla, mientras la otra pierna queda estirada y puede ' +
+    'apoyar solo el talón. La rodilla doblada sigue la dirección de los dedos. Agárrate a algo estable y baja solo hasta donde controles.',
+}
 
 export const MOBILITY_EXERCISES = [
   mobility(1, {
@@ -111,18 +123,6 @@ export const MOBILITY_EXERCISES = [
       'Tumbado de lado con las rodillas dobladas a 90° y los brazos estirados delante, palma contra palma. Abre el brazo de arriba ' +
       'hacia el otro lado, siguiéndolo con la mirada, sin despegar las rodillas del suelo. Suelta el aire al abrir y vuelve despacio.',
   }),
-  mobility(8, {
-    id: 'mob-hip-flexor',
-    name: 'Flexor de cadera de rodillas',
-    works: 'Flexores de la cadera (psoas) y cuádriceps, que se acortan al pedalear y al estar sentado.',
-    dose: '2 veces 30 s por lado',
-    minutes: 2,
-    video: 'PyAGiPG53qM',
-    channel: 'Fitness Consciente',
-    notes:
-      'Una rodilla en el suelo (pon algo blando debajo) y el otro pie delante. Aprieta el glúteo de la pierna de atrás y mete un poco ' +
-      'la pelvis, como escondiendo la cola; solo entonces avanza unos centímetros. Se nota delante de la cadera de atrás, no en las lumbares.',
-  }),
   mobility(9, {
     id: 'mob-hamstring',
     name: 'Isquiotibiales en movimiento',
@@ -147,18 +147,6 @@ export const MOBILITY_EXERCISES = [
       'Frente a una pared, con un pie a unos 5-10 cm. Lleva la rodilla hacia la pared sin levantar el talón, en la dirección de los ' +
       'dedos (que no se meta hacia dentro), y vuelve. Si tocas fácil, aleja un poco el pie. Compara los dos lados.',
   }),
-  mobility(11, {
-    id: 'mob-greatest-stretch',
-    name: 'El mejor estiramiento del mundo',
-    works: 'Todo a la vez: cadera, isquiotibiales, aductores, columna torácica y core.',
-    dose: '4 repeticiones por lado',
-    minutes: 2.5,
-    video: 'ElbQE69lMXE',
-    channel: 'Raquel Gcía Tarrazo Fisioterapia',
-    notes:
-      'Da una zancada larga y apoya las dos manos por dentro del pie de delante. Baja el codo de ese lado hacia el suelo; después gira ' +
-      'el tronco y sube ese brazo hacia el techo, mirando la mano. Apoya de nuevo, repite y cambia de pierna. Puedes dejar la rodilla de atrás en el suelo.',
-  }),
   mobility(12, {
     id: 'mob-90-90',
     name: 'Cadera 90/90',
@@ -173,15 +161,17 @@ export const MOBILITY_EXERCISES = [
   }),
   mobility(13, {
     id: 'mob-cossack',
-    name: 'Sentadilla cosaca',
+    name: 'Sentadilla cosaca sin peso (adaptada)',
     works: 'Aductores, cadera, tobillo y cuádriceps, de lado a lado.',
     dose: '6 repeticiones por lado',
     minutes: 2,
-    video: 'EtdFWpaMbvQ',
-    channel: 'Sergio Tejeda',
+    video: 'lV1Ee6qXGaY',
+    channel: 'PhysioWods - Ana Galeote',
     notes:
-      'De pie con las piernas muy abiertas. Baja hacia un lado doblando esa rodilla, mientras la otra pierna queda estirada y puede ' +
-      'apoyar solo el talón. La rodilla doblada sigue la dirección de los dedos. Agárrate a algo estable y baja solo hasta donde controles.',
+      'SIN PESO y con apoyo. Ponte de pie con las piernas muy abiertas, delante de una silla o mesa firme, y apoya las manos en ella. ' +
+      'Lleva las caderas hacia atrás y a un lado doblando esa rodilla; la otra pierna queda estirada. El talón de la pierna doblada no se despega ' +
+      'y la rodilla apunta como los dedos del pie. Baja solo hasta donde controles (media bajada vale), vuelve al centro y cambia de lado. ' +
+      'Con las semanas, baja un poco más o apóyate menos. Si duele la rodilla o la ingle, quédate más arriba o para.',
   }),
   mobility(14, {
     id: 'mob-deep-squat',
@@ -194,18 +184,6 @@ export const MOBILITY_EXERCISES = [
     notes:
       'Pies algo más abiertos que las caderas, puntas un poco hacia fuera. Baja todo lo que puedas con los talones apoyados y empuja ' +
       'las rodillas hacia fuera con los codos. Respira tranquilo. Sujétate al marco de una puerta si te caes hacia atrás.',
-  }),
-  mobility(15, {
-    id: 'mob-lumbar-rotation',
-    name: 'Rotación lumbar tumbado',
-    works: 'Zona lumbar, cadera y oblicuos (core).',
-    dose: '10 repeticiones a cada lado',
-    minutes: 1.5,
-    video: 'Uim-H4lkUKQ',
-    channel: 'Ramona Gorraiz',
-    notes:
-      'Boca arriba, brazos en cruz, rodillas dobladas y pies en el suelo. Deja caer las rodillas juntas a un lado, despacio y sin ' +
-      'despegar los hombros, y vuelve usando el abdomen. Solo hasta donde esté cómodo.',
   }),
   mobility(16, {
     id: 'mob-child-pose',

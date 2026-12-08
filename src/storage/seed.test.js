@@ -2,11 +2,11 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_SCALES } from '../core/defaultData.js'
 import { DEFAULT_EXERCISES, GOBLET_NOTES, OLD_GOBLET_NOTES, ORIGINAL_LIBRARY_IDS } from '../core/exerciseLibrary.js'
-import { MOBILITY_EXERCISES } from '../core/mobilityLibrary.js'
+import { MOBILITY_EXERCISES, OLD_COSSACK, REMOVED_MOBILITY_IDS } from '../core/mobilityLibrary.js'
 import { get, getAll, getSetting, openDb, put, putMany, remove, replaceAll } from './db.js'
 import {
   seedIfNeeded, seedLibraryIfNeeded, seedLowerSquatsIfNeeded, seedPlanksInCorePoolIfNeeded, seedScaleLevelsIfNeeded,
-  seedSingleLegSquatIfNeeded, seedTemplatesIfNeeded, updateGobletNotesIfNeeded,
+  seedSingleLegSquatIfNeeded, seedTemplatesIfNeeded, trimMobilityRoutineIfNeeded, updateGobletNotesIfNeeded,
 } from './seed.js'
 
 let db
@@ -390,5 +390,43 @@ describe('seedIfNeeded (primera vez)', () => {
   it('incluye ya la escala de tobilleras', async () => {
     await seedIfNeeded(db)
     expect((await getAll(db, 'scales')).map((s) => s.id)).toContain('ankle-weights')
+  })
+})
+
+describe('trimMobilityRoutineIfNeeded (cambios en la rutina de movilidad)', () => {
+  const cossack = MOBILITY_EXERCISES.find((e) => e.id === 'mob-cossack')
+  const old = (id) => ({ id, name: id, category: 'mobility', muscleGroups: [], resistanceType: 'resisted', scaleId: null })
+  const phone = async () => {
+    await put(db, 'exercises', { ...cossack, ...OLD_COSSACK })
+    for (const id of REMOVED_MOBILITY_IDS) await put(db, 'exercises', old(id))
+    await put(db, 'exercises', old('mob-neck'))
+  }
+
+  it('la biblioteca ya no trae los quitados y la cosaca es sin peso', () => {
+    for (const id of REMOVED_MOBILITY_IDS) expect(MOBILITY_EXERCISES.map((e) => e.id)).not.toContain(id)
+    expect(cossack.notes).toMatch(/SIN PESO/)
+    expect(cossack.videoUrl).not.toBe(OLD_COSSACK.videoUrl)
+  })
+
+  it('borra los quitados y cambia la cosaca, una sola vez', async () => {
+    await phone()
+    expect(await trimMobilityRoutineIfNeeded(db)).toBe(true)
+    expect(await idsOf()).toEqual(['mob-cossack', 'mob-neck'])
+    expect(await get(db, 'exercises', 'mob-cossack')).toEqual(cossack)
+    expect(await trimMobilityRoutineIfNeeded(db)).toBe(false)
+  })
+
+  it('lo que está en el historial se archiva en vez de borrarse', async () => {
+    await phone()
+    await put(db, 'sessions', { id: 's1', type: 'mobility', mobilityDone: ['mob-hip-flexor'] })
+    await trimMobilityRoutineIfNeeded(db)
+    expect((await get(db, 'exercises', 'mob-hip-flexor')).archived).toBe(true)
+    expect(await get(db, 'exercises', 'mob-lumbar-rotation')).toBeUndefined()
+  })
+
+  it('no pisa la descripción que David hubiera cambiado', async () => {
+    await put(db, 'exercises', { ...cossack, ...OLD_COSSACK, notes: 'Mi nota' })
+    await trimMobilityRoutineIfNeeded(db)
+    expect(await get(db, 'exercises', 'mob-cossack')).toMatchObject({ notes: 'Mi nota', videoUrl: cossack.videoUrl })
   })
 })

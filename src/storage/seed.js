@@ -5,10 +5,10 @@ import {
   DEFAULT_GOALS, DEFAULT_SCALES, DEFAULT_TEMPLATES, DEFAULT_WEEK_PLAN, SCALE_LEVEL_ADDITIONS,
 } from '../core/defaultData.js'
 import { DEFAULT_EXERCISES, GOBLET_NOTES, OLD_GOBLET_NOTES, ORIGINAL_LIBRARY_IDS } from '../core/exerciseLibrary.js'
-import { MOBILITY_EXERCISES } from '../core/mobilityLibrary.js'
+import { MOBILITY_EXERCISES, OLD_COSSACK, REMOVED_MOBILITY_IDS } from '../core/mobilityLibrary.js'
 import { RANDOM_CORE } from '../core/model.js'
 import { DEFAULT_PROGRESSION_RULES } from '../core/progressionConfig.js'
-import { get, getAll, getSetting, writeAll } from './db.js'
+import { get, getAll, getSetting, remove, writeAll } from './db.js'
 
 /** Carga los datos de partida si es la primera vez. Devuelve true si los cargó. */
 export async function seedIfNeeded(db) {
@@ -191,6 +191,35 @@ export async function updateGobletNotesIfNeeded(db) {
   }
   await writeAll(db, { exercises: [{ ...goblet, notes: GOBLET_NOTES }], settings })
   return true
+}
+
+/**
+ * Cambios de David en la rutina de movilidad, una sola vez por dispositivo (ajuste "mobilityRoutineTrimmed"):
+ * retira los ejercicios que quitó (si alguno está en el historial, se archiva en vez de borrarse) y pone la cosaca
+ * sin peso en lugar de la primera versión, respetando lo que él hubiera editado. Ejecutar DESPUÉS de
+ * seedLibraryIfNeeded. Devuelve true si cambió algún ejercicio.
+ */
+export async function trimMobilityRoutineIfNeeded(db) {
+  if (await getSetting(db, 'mobilityRoutineTrimmed', false)) return false
+  const [exercises, sessions] = await Promise.all([getAll(db, 'exercises'), getAll(db, 'sessions')])
+  const used = new Set(sessions.flatMap((session) => session.mobilityDone ?? []))
+  const removed = exercises.filter((e) => REMOVED_MOBILITY_IDS.includes(e.id))
+  const changed = removed.filter((e) => used.has(e.id) && !e.archived).map((e) => ({ ...e, archived: true }))
+  const toDelete = removed.filter((e) => !used.has(e.id))
+
+  const cossack = exercises.find((e) => e.id === 'mob-cossack')
+  if (cossack) {
+    const next = MOBILITY_EXERCISES.find((e) => e.id === 'mob-cossack')
+    const updated = { ...cossack }
+    if (cossack.name === OLD_COSSACK.name) updated.name = next.name
+    if ((cossack.notes ?? '').trim() === OLD_COSSACK.notes) updated.notes = next.notes
+    if (cossack.videoUrl === OLD_COSSACK.videoUrl) Object.assign(updated, { videoUrl: next.videoUrl, videoChannel: next.videoChannel })
+    if (['name', 'notes', 'videoUrl'].some((field) => updated[field] !== cossack[field])) changed.push(updated)
+  }
+
+  for (const exercise of toDelete) await remove(db, 'exercises', exercise.id)
+  await writeAll(db, { exercises: changed, settings: [{ key: 'mobilityRoutineTrimmed', value: true }] })
+  return changed.length + toDelete.length > 0
 }
 
 /**
