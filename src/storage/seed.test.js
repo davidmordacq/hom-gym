@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_SCALES } from '../core/defaultData.js'
 import { DEFAULT_EXERCISES, GOBLET_NOTES, OLD_GOBLET_NOTES, ORIGINAL_LIBRARY_IDS } from '../core/exerciseLibrary.js'
+import { MOBILITY_EXERCISES } from '../core/mobilityLibrary.js'
 import { get, getAll, getSetting, openDb, put, putMany, remove, replaceAll } from './db.js'
 import {
   seedIfNeeded, seedLibraryIfNeeded, seedLowerSquatsIfNeeded, seedPlanksInCorePoolIfNeeded, seedScaleLevelsIfNeeded,
@@ -15,7 +16,8 @@ beforeEach(async () => {
   db = await openDb(`seed-test-db-${counter}`)
 })
 
-const NEW_IDS = DEFAULT_EXERCISES.map((e) => e.id).filter((id) => !ORIGINAL_LIBRARY_IDS.includes(id))
+const LIBRARY = [...DEFAULT_EXERCISES, ...MOBILITY_EXERCISES]
+const NEW_IDS = LIBRARY.map((e) => e.id).filter((id) => !ORIGINAL_LIBRARY_IDS.includes(id))
 const idsOf = async () => (await getAll(db, 'exercises')).map((e) => e.id).sort()
 
 /** Un móvil con la entrega 1b: tiene los 30 ejercicios originales y la marca antigua, pero no la lista de ofrecidos. */
@@ -27,7 +29,7 @@ async function phoneWithDelivery1b() {
 
 describe('la biblioteca y las ofertas', () => {
   it('los 30 originales siguen en la biblioteca y hay ejercicios nuevos', () => {
-    const ids = DEFAULT_EXERCISES.map((e) => e.id)
+    const ids = LIBRARY.map((e) => e.id)
     for (const id of ORIGINAL_LIBRARY_IDS) expect(ids).toContain(id)
     expect(ORIGINAL_LIBRARY_IDS).toHaveLength(30)
     expect(NEW_IDS.length).toBeGreaterThan(0)
@@ -38,8 +40,8 @@ describe('seedLibraryIfNeeded', () => {
   it('en una instalación nueva carga la biblioteca entera y apunta lo ofrecido', async () => {
     await seedIfNeeded(db)
     expect(await seedLibraryIfNeeded(db)).toBe(true)
-    expect(await getAll(db, 'exercises')).toHaveLength(DEFAULT_EXERCISES.length)
-    expect((await getSetting(db, 'offeredExerciseIds')).sort()).toEqual(DEFAULT_EXERCISES.map((e) => e.id).sort())
+    expect(await getAll(db, 'exercises')).toHaveLength(LIBRARY.length)
+    expect((await getSetting(db, 'offeredExerciseIds')).sort()).toEqual(LIBRARY.map((e) => e.id).sort())
   })
 
   it('la segunda vez no hace nada (no recupera lo que borraste)', async () => {
@@ -55,7 +57,7 @@ describe('seedLibraryIfNeeded', () => {
     await put(db, 'exercises', { ...DEFAULT_EXERCISES[0], name: 'Mi sentadilla' })
     await seedLibraryIfNeeded(db)
     expect((await get(db, 'exercises', DEFAULT_EXERCISES[0].id)).name).toBe('Mi sentadilla')
-    expect(await getAll(db, 'exercises')).toHaveLength(DEFAULT_EXERCISES.length)
+    expect(await getAll(db, 'exercises')).toHaveLength(LIBRARY.length)
   })
 
   it('conserva los ejercicios que creaste tú', async () => {
@@ -67,7 +69,7 @@ describe('seedLibraryIfNeeded', () => {
   it('un móvil con la 1b recibe solo los ejercicios nuevos', async () => {
     await phoneWithDelivery1b()
     expect(await seedLibraryIfNeeded(db)).toBe(true)
-    expect(await idsOf()).toEqual(DEFAULT_EXERCISES.map((e) => e.id).sort())
+    expect(await idsOf()).toEqual(LIBRARY.map((e) => e.id).sort())
     expect(await seedLibraryIfNeeded(db)).toBe(false)
   })
 
@@ -108,12 +110,12 @@ describe('seedLibraryIfNeeded', () => {
     await replaceAll(db, { scales: DEFAULT_SCALES.slice(0, 2), settings: [{ key: 'seeded', value: true }] })
     expect(await getAll(db, 'exercises')).toHaveLength(0)
     expect(await seedLibraryIfNeeded(db)).toBe(true)
-    expect(await getAll(db, 'exercises')).toHaveLength(DEFAULT_EXERCISES.length)
+    expect(await getAll(db, 'exercises')).toHaveLength(LIBRARY.length)
     expect((await getAll(db, 'scales')).map((s) => s.id)).toEqual(expect.arrayContaining(['bands', 'kg']))
   })
 
   it('una copia con la lista de ofrecidos completa respeta que no haya ejercicios', async () => {
-    await replaceAll(db, { settings: [{ key: 'offeredExerciseIds', value: DEFAULT_EXERCISES.map((e) => e.id) }] })
+    await replaceAll(db, { settings: [{ key: 'offeredExerciseIds', value: LIBRARY.map((e) => e.id) }] })
     expect(await seedLibraryIfNeeded(db)).toBe(false)
     expect(await getAll(db, 'exercises')).toHaveLength(0)
   })
@@ -126,7 +128,7 @@ describe('seedLibraryIfNeeded', () => {
 
   it('puede ejecutarse dos veces a la vez sin duplicar nada', async () => {
     await Promise.all([seedLibraryIfNeeded(db), seedLibraryIfNeeded(db)])
-    expect(await getAll(db, 'exercises')).toHaveLength(DEFAULT_EXERCISES.length)
+    expect(await getAll(db, 'exercises')).toHaveLength(LIBRARY.length)
   })
 })
 

@@ -161,7 +161,7 @@ export default function App() {
       return (
         <div className="app">
           <main className="screen">
-            <MobilityRunner db={state.db} sessionId={runningId} onExit={exit} onChanged={reload} />
+            <MobilityRunner db={state.db} sessionId={runningId} exercises={state.exercises} onExit={exit} onChanged={reload} />
           </main>
         </div>
       )

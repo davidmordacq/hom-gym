@@ -1158,6 +1158,55 @@ textarea:focus-visible {
   color: var(--muted);
 }
 
+.routine {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.routine li {
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+}
+
+.routine-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.routine-name {
+  flex: 1;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.routine .routine-check {
+  flex: none;
+  width: 52px;
+  min-height: 52px;
+  padding: 0;
+}
+
+.routine-detail {
+  padding-top: 8px;
+}
+
+.routine-done .routine-name {
+  opacity: 0.55;
+}
+
 .archived-toggle {
   width: 100%;
   flex: none;

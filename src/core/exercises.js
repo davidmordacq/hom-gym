@@ -1,10 +1,55 @@
 // Reglas para crear y editar ejercicios (validación y orden de los niveles). Solo lógica, sin pantallas.
 
 import { MUSCLE_GROUPS, regionOfGroup } from './defaultData.js'
+import { CORE_REST_POOL_IDS } from './exerciseLibrary.js'
 import { EXERCISE_UNITS, RESISTANCE_TYPES } from './model.js'
 import { getRulesForExercise } from './progressionConfig.js'
 import { NO_ASSISTANCE, difficultyRank } from './resistance.js'
 import { parseYoutubeId, youtubeWatchUrl } from './youtube.js'
+
+export const isMobility = (exercise) => exercise?.category === 'mobility'
+
+/** Categorías de la biblioteca, en el orden en que se muestran. */
+export const EXERCISE_CATEGORIES = [
+  { id: 'upper', label: 'Tren superior' },
+  { id: 'lower', label: 'Tren inferior' },
+  { id: 'core', label: 'Core y lumbares' },
+  { id: 'mobility', label: 'Movilidad' },
+]
+
+/**
+ * Categoría de un ejercicio. Movilidad si está marcado como tal; "Core y lumbares" si su músculo principal es el core
+ * o es de los que se usan en los descansos (así los de lumbares quedan ahí); el resto, según su músculo principal.
+ */
+export function categoryOf(exercise) {
+  if (isMobility(exercise)) return 'mobility'
+  if (CORE_REST_POOL_IDS.includes(exercise.id)) return 'core'
+  return regionOfGroup(mainMuscleGroup(exercise)) ?? 'other'
+}
+
+const byName = (a, b) => a.name.localeCompare(b.name, 'es')
+const byRoutine = (a, b) => (a.order ?? 999) - (b.order ?? 999) || byName(a, b)
+
+/**
+ * Ejercicios agrupados por categoría (solo las que tengan alguno). Los de fuerza van por músculo principal y nombre;
+ * los de movilidad, en el orden de la rutina.
+ */
+export function groupByCategory(exercises, groups = MUSCLE_GROUPS) {
+  const order = new Map(groups.map((g, i) => [g.id, i]))
+  const byMuscle = (a, b) => (order.get(mainMuscleGroup(a)) ?? 999) - (order.get(mainMuscleGroup(b)) ?? 999) || byName(a, b)
+  return [...EXERCISE_CATEGORIES, { id: 'other', label: 'Otros' }]
+    .map((category) => ({
+      ...category,
+      exercises: exercises.filter((e) => categoryOf(e) === category.id).sort(category.id === 'mobility' ? byRoutine : byMuscle),
+    }))
+    .filter((category) => category.exercises.length > 0)
+}
+
+/** La rutina de movilidad: los ejercicios de movilidad sin archivar, en su orden. */
+export const mobilityRoutine = (exercises) => exercises.filter((e) => isMobility(e) && !e.archived).sort(byRoutine)
+
+/** Minutos aproximados de una rutina de movilidad. */
+export const routineMinutes = (routine) => Math.round(routine.reduce((total, e) => total + (Number(e.minutes) || 0), 0))
 
 /** Ejercicio vacío para el formulario de "Añadir". */
 export function blankExercise() {
@@ -51,7 +96,7 @@ export const isLegExercise = (exercise) => regionOfGroup(mainMuscleGroup(exercis
 export function exerciseUsage({ exerciseId, sets = [], sessions = [], templates = [] }) {
   const mine = sets.filter((s) => s.exerciseId === exerciseId)
   const uses = (entry) => entry.exerciseId === exerciseId || entry.coreExerciseId === exerciseId
-  const usedBy = sessions.filter((s) => (s.exercises ?? []).some(uses))
+  const usedBy = sessions.filter((s) => (s.exercises ?? []).some(uses) || (s.mobilityDone ?? []).includes(exerciseId))
   const inTemplates = templates.filter((t) => (t.items ?? []).some(uses)).map((t) => t.name)
   const sessionIds = new Set([...mine.map((s) => s.sessionId), ...usedBy.map((s) => s.id)])
   return {
@@ -103,6 +148,8 @@ export function validateExercise(input, { scales = [], groups = MUSCLE_GROUPS } 
   const name = String(input.name ?? '').trim()
   if (!name) errors.push('Escribe un nombre para el ejercicio.')
 
+  if (isMobility(input)) return validateMobility(input, name, errors)
+
   const validGroups = new Set(groups.map((g) => g.id))
   const muscleGroups = (input.muscleGroups ?? []).filter((id) => validGroups.has(id))
   if (muscleGroups.length === 0) errors.push('Elige al menos un grupo muscular.')
@@ -140,13 +187,7 @@ export function validateExercise(input, { scales = [], groups = MUSCLE_GROUPS } 
     errors.push('Un ejercicio en segundos necesita su rango objetivo (por ejemplo, de 30 a 45 segundos).')
   }
 
-  let videoUrl = null
-  const rawVideo = String(input.videoUrl ?? '').trim()
-  if (rawVideo) {
-    const id = parseYoutubeId(rawVideo)
-    if (id) videoUrl = youtubeWatchUrl(id)
-    else errors.push('El enlace del vídeo no es de YouTube. Pega la dirección completa del vídeo.')
-  }
+  const videoUrl = cleanVideoUrl(input.videoUrl, errors)
 
   if (errors.length > 0) return { errors, exercise: null }
 
@@ -166,6 +207,45 @@ export function validateExercise(input, { scales = [], groups = MUSCLE_GROUPS } 
   }
   if (Object.keys(rules).length > 0) exercise.rules = rules
   return { errors, exercise }
+}
+
+/** Enlace de YouTube normalizado (null si está vacío). Apunta el error si no es de YouTube. */
+function cleanVideoUrl(value, errors) {
+  const raw = String(value ?? '').trim()
+  if (!raw) return null
+  const id = parseYoutubeId(raw)
+  if (id) return youtubeWatchUrl(id)
+  errors.push('El enlace del vídeo no es de YouTube. Pega la dirección completa del vídeo.')
+  return null
+}
+
+/** Un ejercicio de movilidad no tiene músculos, series ni material: solo qué trabaja, cuánto y cuánto tarda. */
+function validateMobility(input, name, errors) {
+  let minutes = null
+  if (!isBlank(input.minutes)) {
+    minutes = Number(String(input.minutes).replace(',', '.'))
+    if (!(minutes > 0 && minutes <= 30)) errors.push('Los minutos deben ser un número entre 0 y 30 (o déjalo vacío).')
+  }
+  const videoUrl = cleanVideoUrl(input.videoUrl, errors)
+  if (errors.length > 0) return { errors, exercise: null }
+
+  const { rangeMin, rangeMax, rules, unit, ...rest } = input // eslint-disable-line no-unused-vars
+  return {
+    errors,
+    exercise: {
+      ...rest,
+      name,
+      muscleGroups: [],
+      resistanceType: RESISTANCE_TYPES.RESISTED,
+      scaleId: null,
+      works: String(input.works ?? '').trim(),
+      dose: String(input.dose ?? '').trim(),
+      minutes,
+      videoUrl,
+      videoChannel: videoUrl ? String(input.videoChannel ?? '').trim() : '',
+      notes: String(input.notes ?? '').trim(),
+    },
+  }
 }
 
 /**
@@ -213,7 +293,11 @@ export function searchExercises(exercises, query, groups = MUSCLE_GROUPS) {
   const q = normalize(query.trim())
   if (!q) return exercises
   return exercises.filter((exercise) => {
-    const haystack = [exercise.name, ...(exercise.muscleGroups ?? []).map((id) => groups.find((g) => g.id === id)?.label ?? '')]
+    const haystack = [
+      exercise.name,
+      ...(exercise.muscleGroups ?? []).map((id) => groups.find((g) => g.id === id)?.label ?? ''),
+      ...(isMobility(exercise) ? ['movilidad', exercise.works ?? ''] : []),
+    ]
     return normalize(haystack.join(' ')).includes(q)
   })
 }

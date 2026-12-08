@@ -160,6 +160,19 @@ export default function History({ db, sessions, exercises, scales, onChanged }) 
             )
           })}
 
+        {selected.mobilityDone?.length > 0 && (
+          <section className="card">
+            <p className="card-title">Ejercicios hechos ({selected.mobilityDone.length})</p>
+            <ul className="summary-list">
+              {selected.mobilityDone.map((id) => (
+                <li key={id}>
+                  <span>{byExercise.get(id)?.name ?? 'Ejercicio que ya no existe'}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {error && <p className="message message-error">{error}</p>}
         <div className="actions">
           {!isStrength && selected.source !== 'intervals' && (

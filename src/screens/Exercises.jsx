@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { MUSCLE_GROUPS } from '../core/defaultData.js'
 import {
-  blankExercise, exerciseUsage, groupExercises, isArchived, levelsEasyToHard, newExerciseId, removeExerciseFromTemplates,
-  searchExercises, setArchived, targetText, toDraft,
+  blankExercise, exerciseUsage, groupByCategory, isArchived, isMobility, levelsEasyToHard, mobilityRoutine, newExerciseId,
+  removeExerciseFromTemplates, routineMinutes, searchExercises, setArchived, targetText, toDraft,
 } from '../core/exercises.js'
 import { parseYoutubeId } from '../core/youtube.js'
 import { put, remove } from '../storage/db.js'
@@ -23,7 +23,8 @@ export default function Exercises({ db, exercises, scales, rules, sessions, temp
 
   const archivedCount = exercises.filter(isArchived).length
   const visible = useMemo(() => (showArchived ? exercises : exercises.filter((e) => !isArchived(e))), [exercises, showArchived])
-  const groups = useMemo(() => groupExercises(searchExercises(visible, query)), [visible, query])
+  const groups = useMemo(() => groupByCategory(searchExercises(visible, query)), [visible, query])
+  const routine = useMemo(() => mobilityRoutine(exercises), [exercises])
   const selected = view.id ? exercises.find((e) => e.id === view.id) : null
 
   async function save(exercise) {
@@ -54,7 +55,7 @@ export default function Exercises({ db, exercises, scales, rules, sessions, temp
         setNotice(
           `No se puede borrar «${exercise.name}»: está en tu historial` +
             `${usage.sets > 0 ? ` (${usage.sets} ${usage.sets === 1 ? 'serie' : 'series'} en ${usage.sessions} ${usage.sessions === 1 ? 'sesión' : 'sesiones'})` : ''}. ` +
-            'Si la borraras, esas sesiones dejarían de contar en Progreso. Puedes archivarla: desaparece de las listas y de las sesiones nuevas, ' +
+            'Si la borraras, esas sesiones quedarían incompletas. Puedes archivarla: desaparece de las listas y de las sesiones nuevas, ' +
             'pero conserva su historial, y la puedes restaurar cuando quieras.',
         )
         return
@@ -106,12 +107,32 @@ export default function Exercises({ db, exercises, scales, rules, sessions, temp
         </button>
         <h1>{selected.name}</h1>
         <p>
-          {selected.muscleGroups.map((id) => (
-            <span className="badge badge-gap" key={id}>
-              {groupLabel(id)}
-            </span>
-          ))}
+          {isMobility(selected) ? (
+            <span className="badge badge-gap">Movilidad</span>
+          ) : (
+            selected.muscleGroups.map((id) => (
+              <span className="badge badge-gap" key={id}>
+                {groupLabel(id)}
+              </span>
+            ))
+          )}
         </p>
+
+        {isMobility(selected) && (selected.works || selected.dose) && (
+          <section className="card">
+            {selected.works && (
+              <p>
+                <strong>Trabaja:</strong> {selected.works}
+              </p>
+            )}
+            {selected.dose && (
+              <p>
+                <strong>Cuánto:</strong> {selected.dose}
+                {selected.minutes ? ` (unos ${String(selected.minutes).replace('.', ',')} min)` : ''}
+              </p>
+            )}
+          </section>
+        )}
 
         {videoId ? (
           <section className="card">
@@ -130,27 +151,29 @@ export default function Exercises({ db, exercises, scales, rules, sessions, temp
           </section>
         )}
 
-        <section className="card">
-          <h2>Dificultad</h2>
-          <p>
-            <strong>Objetivo:</strong> {targetText(selected, rules)}.
-          </p>
-          <p>
-            <strong>{RESISTANCE_TYPE_LABELS[selected.resistanceType]}.</strong> {RESISTANCE_TYPE_HELP[selected.resistanceType]}
-          </p>
-          {levels.length > 0 ? (
-            <>
-              <p className="muted small">De más fácil a más difícil:</p>
-              <ol className="levels">
-                {levels.map((level) => (
-                  <li key={level.id}>{level.label}</li>
-                ))}
-              </ol>
-            </>
-          ) : (
-            <p className="muted small">Sin niveles de material: se progresa mejorando el resultado de cada serie.</p>
-          )}
-        </section>
+        {!isMobility(selected) && (
+          <section className="card">
+            <h2>Dificultad</h2>
+            <p>
+              <strong>Objetivo:</strong> {targetText(selected, rules)}.
+            </p>
+            <p>
+              <strong>{RESISTANCE_TYPE_LABELS[selected.resistanceType]}.</strong> {RESISTANCE_TYPE_HELP[selected.resistanceType]}
+            </p>
+            {levels.length > 0 ? (
+              <>
+                <p className="muted small">De más fácil a más difícil:</p>
+                <ol className="levels">
+                  {levels.map((level) => (
+                    <li key={level.id}>{level.label}</li>
+                  ))}
+                </ol>
+              </>
+            ) : (
+              <p className="muted small">Sin niveles de material: se progresa mejorando el resultado de cada serie.</p>
+            )}
+          </section>
+        )}
 
         {error && <p className="message message-error">{error}</p>}
         {notice && (
@@ -204,8 +227,15 @@ export default function Exercises({ db, exercises, scales, rules, sessions, temp
       )}
 
       {groups.map((group) => (
-        <section key={group.groupId} aria-label={group.label}>
-          <h2 className="group-title">{group.label}</h2>
+        <section key={group.id} aria-label={group.label}>
+          <h2 className="group-title">
+            {group.label} ({group.exercises.length})
+          </h2>
+          {group.id === 'mobility' && routine.length > 0 && !query && (
+            <p className="muted small">
+              Rutina completa de todo el cuerpo: unos {routineMinutes(routine)} min, en este orden. Se hace desde Hoy, al empezar Movilidad.
+            </p>
+          )}
           <ul className="exercise-list">
             {group.exercises.map((exercise) => (
               <li key={exercise.id}>
@@ -219,7 +249,7 @@ export default function Exercises({ db, exercises, scales, rules, sessions, temp
                 >
                   <span className="exercise-name">{exercise.name}</span>
                   <span className="muted small">
-                    {exercise.muscleGroups.map(groupLabel).join(' · ')}
+                    {isMobility(exercise) ? exercise.works : exercise.muscleGroups.map(groupLabel).join(' · ')}
                     {exercise.videoUrl ? ' · ▶ vídeo' : ''}
                     {isArchived(exercise) ? ' · archivado' : ''}
                   </span>

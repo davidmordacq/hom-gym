@@ -5,6 +5,7 @@ import {
   DEFAULT_GOALS, DEFAULT_SCALES, DEFAULT_TEMPLATES, DEFAULT_WEEK_PLAN, SCALE_LEVEL_ADDITIONS,
 } from '../core/defaultData.js'
 import { DEFAULT_EXERCISES, GOBLET_NOTES, OLD_GOBLET_NOTES, ORIGINAL_LIBRARY_IDS } from '../core/exerciseLibrary.js'
+import { MOBILITY_EXERCISES } from '../core/mobilityLibrary.js'
 import { RANDOM_CORE } from '../core/model.js'
 import { DEFAULT_PROGRESSION_RULES } from '../core/progressionConfig.js'
 import { get, getAll, getSetting, writeAll } from './db.js'
@@ -44,7 +45,7 @@ export async function seedLibraryIfNeeded(db) {
   const offered = new Set(
     stored ?? ((await getSetting(db, 'exerciseLibrarySeeded', false)) ? ORIGINAL_LIBRARY_IDS : []),
   )
-  const toOffer = DEFAULT_EXERCISES.filter((exercise) => !offered.has(exercise.id))
+  const toOffer = [...DEFAULT_EXERCISES, ...MOBILITY_EXERCISES].filter((exercise) => !offered.has(exercise.id))
   if (toOffer.length === 0 && stored !== null) return false
 
   const [scales, exercises] = await Promise.all([getAll(db, 'scales'), getAll(db, 'exercises')])

@@ -27,6 +27,15 @@ export default function ExerciseForm({ initial, scales, rules, isNew, onSave, on
     set('muscleGroups', has ? draft.muscleGroups.filter((g) => g !== id) : [...draft.muscleGroups, id])
   }
 
+  const mobility = draft.category === 'mobility'
+
+  function changeCategory(next) {
+    setDraft((previous) => {
+      const { category, ...rest } = previous // eslint-disable-line no-unused-vars
+      return next === 'mobility' ? { ...rest, category: 'mobility' } : rest
+    })
+  }
+
   async function submit(event) {
     event.preventDefault()
     const result = validateExercise(draft, { scales })
@@ -52,27 +61,68 @@ export default function ExerciseForm({ initial, scales, rules, isNew, onSave, on
         </label>
 
         <div className="field">
-          <span className="field-label">Grupos musculares (el primero que marques es el principal)</span>
-          <div className="chips" role="group" aria-label="Grupos musculares">
-            {MUSCLE_GROUPS.map((group) => {
-              const order = draft.muscleGroups.indexOf(group.id)
+          <span className="field-label">Categoría</span>
+          <div className="segmented" role="group" aria-label="Categoría">
+            {[
+              ['strength', 'Fuerza'],
+              ['mobility', 'Movilidad'],
+            ].map(([value, label]) => {
+              const active = (value === 'mobility') === mobility
               return (
                 <button
-                  key={group.id}
+                  key={value}
                   type="button"
-                  className={`chip${order >= 0 ? ' chip-on' : ''}`}
-                  aria-pressed={order >= 0}
-                  onClick={() => toggleGroup(group.id)}
+                  className={`seg${active ? ' seg-active' : ''}`}
+                  aria-pressed={active}
+                  onClick={() => changeCategory(value)}
                 >
-                  {group.label}
-                  {order === 0 && draft.muscleGroups.length > 1 ? ' ★' : ''}
+                  {label}
                 </button>
               )
             })}
           </div>
         </div>
+
+        {mobility ? (
+          <>
+            <label className="field">
+              <span className="field-label">Qué trabaja</span>
+              <input type="text" value={draft.works ?? ''} onChange={(e) => set('works', e.target.value)} autoComplete="off" />
+            </label>
+            <label className="field">
+              <span className="field-label">Cuánto (por ejemplo, «8 repeticiones por lado»)</span>
+              <input type="text" value={draft.dose ?? ''} onChange={(e) => set('dose', e.target.value)} autoComplete="off" />
+            </label>
+            <label className="field">
+              <span className="field-label">Minutos aproximados (opcional)</span>
+              <input type="text" inputMode="decimal" value={draft.minutes ?? ''} onChange={(e) => set('minutes', e.target.value)} />
+            </label>
+          </>
+        ) : (
+          <div className="field">
+            <span className="field-label">Grupos musculares (el primero que marques es el principal)</span>
+            <div className="chips" role="group" aria-label="Grupos musculares">
+              {MUSCLE_GROUPS.map((group) => {
+                const order = draft.muscleGroups.indexOf(group.id)
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    className={`chip${order >= 0 ? ' chip-on' : ''}`}
+                    aria-pressed={order >= 0}
+                    onClick={() => toggleGroup(group.id)}
+                  >
+                    {group.label}
+                    {order === 0 && draft.muscleGroups.length > 1 ? ' ★' : ''}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
+      {!mobility && (
       <section className="card">
         <div className="field">
           <span className="field-label">Tipo de ejercicio</span>
@@ -153,6 +203,7 @@ export default function ExerciseForm({ initial, scales, rules, isNew, onSave, on
           </select>
         </label>
       </section>
+      )}
 
       <section className="card">
         <label className="field">

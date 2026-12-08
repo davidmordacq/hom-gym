@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { groupExercises, isArchived, searchExercises } from '../core/exercises.js'
+import { groupExercises, isArchived, isMobility, searchExercises } from '../core/exercises.js'
 import { RANDOM_CORE } from '../core/model.js'
 import {
   MAX_SESSION_MINUTES, MAX_SETS_PER_EXERCISE, blankItem, estimateMinutes, itemTargetText, minutesText, moveItem,
@@ -46,7 +46,7 @@ export default function TemplateEditor({ initial, templates, exercises, rules, r
 
   if (picking) {
     const used = new Set(draft.items.map((item) => item.exerciseId))
-    const groups = groupExercises(searchExercises(exercises, query).filter((e) => !used.has(e.id) && !isArchived(e)))
+    const groups = groupExercises(searchExercises(exercises, query).filter((e) => !used.has(e.id) && !isArchived(e) && !isMobility(e)))
     return (
       <>
         <button type="button" className="back" onClick={() => setPicking(false)}>

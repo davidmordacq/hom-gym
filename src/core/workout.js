@@ -59,7 +59,7 @@ export function startStrengthSession({
   }
 }
 
-/** Empieza una sesión de movilidad: sin ejercicios, solo el reloj hasta que David la termina. */
+/** Empieza una sesión de movilidad: el reloj corre hasta que David la termina; la rutina es solo una guía. */
 export function startMobilitySession({ slot = null, now = new Date(), id = newSessionId(now.getTime()) } = {}) {
   return {
     id,
@@ -76,6 +76,12 @@ export function startMobilitySession({ slot = null, now = new Date(), id = newSe
     effort: null,
     notes: '',
   }
+}
+
+/** Marca o desmarca un ejercicio de la rutina de movilidad. Se guarda en la sesión (`mobilityDone`). */
+export function toggleMobilityDone(session, exerciseId) {
+  const done = session.mobilityDone ?? []
+  return { ...session, mobilityDone: done.includes(exerciseId) ? done.filter((id) => id !== exerciseId) : [...done, exerciseId] }
 }
 
 /** Pone en pausa una sesión en curso (si ya estaba en pausa, no cambia nada). */
