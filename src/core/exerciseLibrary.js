@@ -409,6 +409,28 @@ export const DEFAULT_EXERCISES = [
       'Se mide en segundos. Sentado con las rodillas dobladas, inclínate un poco hacia atrás con la espalda recta y el pecho abierto, levanta los pies y estira las piernas formando una V (si cuesta, deja las rodillas dobladas con las espinillas paralelas al suelo). Aguanta respirando con normalidad. Si la zona lumbar se redondea o te molesta, dobla más las rodillas. El vídeo es de yoga (la llaman navasana): vale para ver la postura.',
   },
   {
+    id: 'half-wiper',
+    name: 'Half wiper (limpiaparabrisas con rodillas arriba)',
+    muscleGroups: ['core'],
+    resistanceType: R,
+    scaleId: null,
+    videoUrl: watch('tWBUkWfEkgQ'),
+    videoChannel: 'AnlianFitness',
+    notes:
+      'Tumbado boca arriba con los brazos en cruz apoyados en el suelo. Sube las rodillas, dobladas en ángulo recto, con los pies en el aire. Lleva las dos rodillas juntas hacia un lado, despacio y sin despegar los hombros, y súbelas con el abdomen para ir al otro. Baja solo hasta donde controles sin arquear la espalda. Cuenta una repetición cuando hayas ido a los dos lados.',
+  },
+  {
+    id: 'high-knee-squat',
+    name: 'High knee squat (sentadilla con rodilla al pecho)',
+    muscleGroups: ['core', 'quads', 'glutes'],
+    resistanceType: R,
+    scaleId: null,
+    videoUrl: watch('DrPXtKnR3YA'),
+    videoChannel: 'Abdias Sadrac',
+    notes:
+      'De pie, con los pies a la anchura de las caderas o algo más. Haz una sentadilla y, al subir, lleva una rodilla hacia el pecho con el tronco erguido y el abdomen apretado. Apoya el pie, vuelve a bajar y sube la otra rodilla. Las rodillas apuntan como los dedos del pie, sin irse hacia dentro. Sin peso. Cuenta una repetición cuando hayas subido las dos rodillas.',
+  },
+  {
     id: 'dead-bug',
     name: 'Bicho muerto (dead bug)',
     muscleGroups: ['core'],
