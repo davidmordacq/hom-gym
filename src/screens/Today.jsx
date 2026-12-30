@@ -302,7 +302,7 @@ export default function Today({ db, plan, templates, exercises, sessions, rules,
           <div className="stack">
             {sortedTemplates.map((template) => (
               <button key={template.id} type="button" className="btn btn-secondary" disabled={Boolean(running)} onClick={() => start(template)}>
-                Empezar {template.name}
+                {template.name}
                 {template.id === suggested ? ' (la que toca)' : ''}
               </button>
             ))}
@@ -310,10 +310,10 @@ export default function Today({ db, plan, templates, exercises, sessions, rules,
         )}
         <div className="stack">
           <button type="button" className="btn btn-secondary" disabled={Boolean(running)} onClick={startCore}>
-            Empezar Core
+            Core
           </button>
           <button type="button" className="btn btn-secondary" disabled={Boolean(running)} onClick={() => startMobility()}>
-            Empezar movilidad
+            Movilidad
           </button>
           {QUICK_TYPES.map((type) => (
             <button key={type} type="button" className="btn btn-secondary" onClick={() => setLogging({ type, slot: null })}>
