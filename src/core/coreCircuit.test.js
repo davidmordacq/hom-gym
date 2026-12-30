@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CORE_CIRCUIT, CORE_TIMING, beginCore, buildCoreSchedule, completedCoreWork, coreCue, coreElapsed, corePhoto, coreSteps, coreSummary,
+  CORE_CIRCUIT, CORE_TIMING, beginCore, buildCoreSchedule, completedCoreWork, coreCue, coreElapsed, coreMinutes, corePhoto, coreSteps, coreWorks, lastCoreRounds, setCoreRounds, coreSummary,
   coreTotalTurns, finishCoreSession, recoverCoreSession, repeatCoreSegment, resumeCoreSession, scheduleSeconds, segmentIndexAt, skipCoreSegment, startCoreSession,
 } from './coreCircuit.js'
 import { summarize } from './analysis.js'
@@ -38,6 +38,31 @@ describe('circuito de core', () => {
   it('deja fuera los ejercicios archivados', () => {
     const list = DEFAULT_EXERCISES.map((e) => (e.id === 'side-plank' ? { ...e, archived: true } : e))
     expect(coreSteps(list)).toHaveLength(CORE_CIRCUIT.length - 2)
+  })
+})
+
+describe('vueltas y descripciones', () => {
+  it('una, dos o tres vueltas duran 9, 18 o 27 minutos', () => {
+    const steps = coreSteps(DEFAULT_EXERCISES)
+    expect([1, 2, 3].map((rounds) => coreMinutes(steps, rounds))).toEqual([9, 18, 27])
+  })
+
+  it('las vueltas se eligen antes de empezar y la línea de tiempo las respeta', () => {
+    const one = setCoreRounds(open(), 1)
+    expect(coreTotalTurns(one)).toBe(9)
+    expect(scheduleSeconds(buildCoreSchedule(one.steps, one.timing))).toBe(9 * 60)
+    expect(setCoreRounds(running(), 1).timing.rounds).toBe(3)
+    expect(setCoreRounds(open(), 7).timing.rounds).toBe(3)
+  })
+
+  it('propone las vueltas de la última vez', () => {
+    const finished = (rounds, start) => ({ type: 'core', status: 'done', startedAt: start, timing: { rounds } })
+    expect(lastCoreRounds([])).toBe(3)
+    expect(lastCoreRounds([finished(2, '2026-12-30'), finished(1, '2026-12-29')])).toBe(2)
+  })
+
+  it('cada ejercicio dice qué trabaja', () => {
+    for (const step of CORE_CIRCUIT) expect(coreWorks(step.exerciseId).length).toBeGreaterThan(30)
   })
 })
 

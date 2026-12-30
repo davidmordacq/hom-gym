@@ -9,6 +9,23 @@ import { activeMillis, pauseSession, resumeSession } from './workout.js'
 /** Segundos de trabajo y de descanso (para colocarse), preparación antes del primero y número de vueltas. */
 export const CORE_TIMING = Object.freeze({ work: 45, rest: 15, prep: 15, rounds: 3 })
 
+/** Vueltas que se pueden elegir al empezar (con los 9 turnos: unos 9, 18 o 27 minutos). */
+export const CORE_ROUND_OPTIONS = Object.freeze([1, 2, 3])
+
+/** Qué parte del core trabaja cada ejercicio y para qué sirve. Descripciones generales, pensadas para leerlas de un vistazo. */
+const CORE_WORKS = Object.freeze({
+  'hollow-body-hold': 'Recto abdominal y abdomen profundo. Enseña a mantener firme la zona lumbar, útil para los ejercicios de barra.',
+  plank: 'Todo el abdomen, también el profundo; ayudan glúteos y hombros. Mejora la capacidad de mantener el tronco firme.',
+  'side-plank': 'Oblicuos y lumbar del lado de abajo, y lateral de la cadera. Estabiliza tronco y cadera de lado.',
+  'hanging-knee-raise': 'Recto abdominal (sobre todo al enrollar la pelvis) y flexores de cadera. De paso, mejora el agarre.',
+  'shoulder-tap-plank': 'Abdomen y oblicuos, que evitan que la cadera gire, y hombros. Control del tronco apoyado en un solo brazo.',
+  'hanging-knee-twist': 'Oblicuos y recto abdominal, con los flexores de cadera. Control del giro del tronco y agarre.',
+  superman: 'Lumbares, glúteos y parte alta de la espalda. Compensa el trabajo de abdominales.',
+  'plank-in-out': 'Abdomen para que el tronco no se mueva, flexores de cadera y piernas. Además sube las pulsaciones.',
+})
+
+export const coreWorks = (exerciseId) => CORE_WORKS[exerciseId] ?? ''
+
 /** Cómo se hace cada ejercicio: aguantando, lento y controlado, o a saltos. */
 export const CORE_PACE_TEXT = Object.freeze({ hold: 'Aguanta la postura', slow: 'Lento y controlado', jump: 'A saltos' })
 
@@ -94,8 +111,27 @@ export function coreCue(schedule, before, now) {
   return left <= 3 && left < Math.ceil(segment.end - before) ? 'tick' : null
 }
 
+/** Minutos que dura el circuito con las vueltas indicadas. */
+export const coreMinutes = (steps, rounds = CORE_TIMING.rounds) =>
+  Math.round(scheduleSeconds(buildCoreSchedule(steps, { ...CORE_TIMING, rounds })) / 60)
+
+/** Vueltas elegidas la última vez que se hizo el bloque; las de siempre si no hay ninguna. */
+export function lastCoreRounds(sessions) {
+  const done = sessions
+    .filter((s) => s.type === SESSION_TYPES.CORE && s.status === SESSION_STATUS.DONE)
+    .sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)))
+  const rounds = done.at(-1)?.timing?.rounds
+  return CORE_ROUND_OPTIONS.includes(rounds) ? rounds : CORE_TIMING.rounds
+}
+
+/** Cambia las vueltas antes de empezar; con el reloj ya en marcha no se toca. */
+export function setCoreRounds(session, rounds) {
+  if (session.started || !CORE_ROUND_OPTIONS.includes(rounds)) return session
+  return { ...session, timing: { ...session.timing, rounds } }
+}
+
 /** Sesión de core recién abierta: el reloj no corre hasta pulsar "Empezar". */
-export function startCoreSession({ exercises, now = new Date(), id = `s-${now.getTime().toString(36)}-core` }) {
+export function startCoreSession({ exercises, rounds = CORE_TIMING.rounds, now = new Date(), id = `s-${now.getTime().toString(36)}-core` }) {
   return {
     id,
     type: SESSION_TYPES.CORE,
@@ -109,7 +145,7 @@ export function startCoreSession({ exercises, now = new Date(), id = `s-${now.ge
     durationMin: null,
     notes: '',
     steps: coreSteps(exercises),
-    timing: { ...CORE_TIMING },
+    timing: { ...CORE_TIMING, rounds },
     started: false, // false hasta que se pulsa "Empezar"
     offsetMs: 0, // lo que se ha adelantado o atrasado el circuito al saltar o repetir
     skipped: [], // tramos de ejercicio saltados (no cuentan como hechos)

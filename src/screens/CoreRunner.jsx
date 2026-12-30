@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  CORE_PACE_TEXT, beginCore, buildCoreSchedule, completedCoreWork, coreCue, coreElapsed, corePhoto, coreSummary, coreTotalTurns,
-  finishCoreSession, recoverCoreSession, repeatCoreSegment, resumeCoreSession, scheduleSeconds, segmentIndexAt, skipCoreSegment,
+  CORE_PACE_TEXT, CORE_ROUND_OPTIONS, beginCore, buildCoreSchedule, completedCoreWork, coreCue, coreElapsed, coreMinutes, corePhoto, coreSummary, coreTotalTurns,
+  coreWorks,
+  finishCoreSession, recoverCoreSession, repeatCoreSegment, resumeCoreSession, scheduleSeconds, segmentIndexAt, setCoreRounds, skipCoreSegment,
 } from '../core/coreCircuit.js'
 import { formatClock, pauseSession } from '../core/workout.js'
 import { parseYoutubeId, youtubeWatchUrl } from '../core/youtube.js'
@@ -203,9 +204,30 @@ export default function CoreRunner({ db, sessionId, exercises, onExit, onChanged
         </div>
         <h1>Core</h1>
         <p className="muted">
-          {session.timing.rounds} vueltas · {session.timing.work} s de ejercicio y {session.timing.rest} s de descanso · unos{' '}
-          {Math.round(total / 60)} min
+          {session.timing.work} s de ejercicio y {session.timing.rest} s de descanso
         </p>
+        <div className="field">
+          <span className="field-label">¿Cuántas vueltas?</span>
+          <div className="segmented" role="group" aria-label="Vueltas">
+            {CORE_ROUND_OPTIONS.map((rounds) => {
+              const active = session.timing.rounds === rounds
+              return (
+                <button
+                  key={rounds}
+                  type="button"
+                  className={`seg core-round${active ? ' seg-active' : ''}`}
+                  aria-pressed={active}
+                  onClick={() => commit(setCoreRounds(session, rounds))}
+                >
+                  <strong>
+                    {rounds} {rounds === 1 ? 'vuelta' : 'vueltas'}
+                  </strong>
+                  <span>{coreMinutes(session.steps, rounds)} min</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
         <p className="muted small">Va solo: pitidos a los 3, 2 y 1 s, al empezar y al acabar. Sube el volumen y deja la pantalla encendida.</p>
         {error && <p className="message message-error">{error}</p>}
         <div className="actions">
@@ -244,6 +266,9 @@ export default function CoreRunner({ db, sessionId, exercises, onExit, onChanged
                   </button>
                   {open && (
                     <div className="routine-detail">
+                      <p>
+                        <strong>Trabaja:</strong> {coreWorks(step.exerciseId)}
+                      </p>
                       {exercise?.notes && <p>{exercise.notes}</p>}
                       {videoId && <VideoPlayer videoId={videoId} title={step.name} channel={exercise.videoChannel} />}
                     </div>
@@ -285,6 +310,9 @@ export default function CoreRunner({ db, sessionId, exercises, onExit, onChanged
           {Math.max(0, Math.ceil(segment.end - elapsed))}
         </span>
         <span className="muted">{CORE_PACE_TEXT[step.pace]}</span>
+        <p className="core-works">
+          <strong>Trabaja:</strong> {coreWorks(step.exerciseId)}
+        </p>
         {videoId && (
           <a className="core-video" href={youtubeWatchUrl(videoId)} target="_blank" rel="noreferrer" onClick={pauseNow}>
             <Photo videoId={videoId} alt={`Cómo es: ${step.name}`} className="core-photo" />

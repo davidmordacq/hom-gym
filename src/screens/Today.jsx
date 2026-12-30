@@ -3,7 +3,7 @@ import { toIsoDate, weekdayOf } from '../core/dates.js'
 import { weekProgress } from '../core/history.js'
 import { RANDOM_CORE, SESSION_STATUS, SESSION_TYPES } from '../core/model.js'
 import { estimateMinutes, itemTargetText, minutesText, sortTemplates, suggestNextTemplateId } from '../core/templates.js'
-import { buildCoreSchedule, coreSteps, scheduleSeconds, startCoreSession } from '../core/coreCircuit.js'
+import { CORE_ROUND_OPTIONS, coreMinutes, coreSteps, lastCoreRounds, startCoreSession } from '../core/coreCircuit.js'
 import { durationMinutes, QUICK_TYPES, startMobilitySession, startStrengthSession } from '../core/workout.js'
 import { backupStatus, backupText, snoozeUntil } from '../core/backupStatus.js'
 import { setSetting } from '../storage/db.js'
@@ -178,7 +178,7 @@ export default function Today({ db, plan, templates, exercises, sessions, rules,
   async function startCore() {
     setError(null)
     try {
-      const session = startCoreSession({ exercises })
+      const session = startCoreSession({ exercises, rounds: lastCoreRounds(sessions) })
       await saveSession(db, session)
       await onChanged()
       onOpenSession(session.id)
@@ -310,7 +310,7 @@ export default function Today({ db, plan, templates, exercises, sessions, rules,
         )}
         <div className="stack">
           <button type="button" className="btn btn-secondary" disabled={Boolean(running)} onClick={startCore}>
-            Empezar Core · unos {Math.round(scheduleSeconds(buildCoreSchedule(coreSteps(exercises))) / 60)} min
+            Empezar Core · {CORE_ROUND_OPTIONS.map((rounds) => coreMinutes(coreSteps(exercises), rounds)).join(', ').replace(/, ([^,]*)$/, ' o $1')} min
           </button>
           <button type="button" className="btn btn-secondary" disabled={Boolean(running)} onClick={() => startMobility()}>
             Empezar movilidad
