@@ -66,6 +66,25 @@ export function endBeep() {
   return tryVibrate([600])
 }
 
+const CUES = {
+  tick: { tones: [[880, 0, 0.12]], vibration: [80] }, // 3, 2, 1
+  start: { tones: [[1320, 0, 0.7]], vibration: [500] }, // ¡ya!
+  end: { tones: [[660, 0, 0.25], [660, 0.3, 0.25]], vibration: [200, 100, 200] }, // suelta
+  finish: { tones: [[880, 0, 0.2], [1100, 0.25, 0.2], [1320, 0.5, 0.6]], vibration: [300, 100, 300, 100, 600] },
+}
+
+/** Pitido del circuito de core: cuenta atrás ('tick'), empezar, acabar y final. */
+export function cueBeep(cue) {
+  const sound = CUES[cue]
+  if (!sound) return
+  try {
+    if (audioContext) for (const [frequency, start, duration] of sound.tones) tone(frequency, start, duration)
+  } catch {
+    // sin sonido
+  }
+  tryVibrate(sound.vibration)
+}
+
 /** Para el botón "Probar el aviso" de Ajustes: suena, vibra y cuenta qué ha podido hacer. */
 export function testAlert() {
   unlockAudio()

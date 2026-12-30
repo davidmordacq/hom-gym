@@ -3,6 +3,7 @@
 export const SESSION_TYPE_LABELS = {
   strength: 'Fuerza',
   mobility: 'Movilidad',
+  core: 'Core',
   bike_trainer: 'Bici en rodillo',
   bike_outdoor: 'Bici outdoor',
 }

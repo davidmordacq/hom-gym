@@ -3,6 +3,7 @@ import { toIsoDate, weekdayOf } from '../core/dates.js'
 import { weekProgress } from '../core/history.js'
 import { RANDOM_CORE, SESSION_STATUS, SESSION_TYPES } from '../core/model.js'
 import { estimateMinutes, itemTargetText, minutesText, sortTemplates, suggestNextTemplateId } from '../core/templates.js'
+import { buildCoreSchedule, coreSteps, scheduleSeconds, startCoreSession } from '../core/coreCircuit.js'
 import { durationMinutes, QUICK_TYPES, startMobilitySession, startStrengthSession } from '../core/workout.js'
 import { backupStatus, backupText, snoozeUntil } from '../core/backupStatus.js'
 import { setSetting } from '../storage/db.js'
@@ -174,6 +175,18 @@ export default function Today({ db, plan, templates, exercises, sessions, rules,
     }
   }
 
+  async function startCore() {
+    setError(null)
+    try {
+      const session = startCoreSession({ exercises })
+      await saveSession(db, session)
+      await onChanged()
+      onOpenSession(session.id)
+    } catch (e) {
+      setError(`No se pudo empezar la sesión: ${e.message}`)
+    }
+  }
+
   async function discardRunning() {
     if (!window.confirm(`¿Descartar la sesión «${running.name}»? Se borrará todo lo que anotaste en ella. No se puede deshacer.`)) return
     try {
@@ -208,13 +221,15 @@ export default function Today({ db, plan, templates, exercises, sessions, rules,
         <span className="muted small">Esta semana:</span>{' '}
         {[
           ['Fuerza', week.strength],
+          ['Core', week.core],
           ['Bici', week.bike],
           ['Movilidad', week.mobility],
         ]
           .filter(([, w]) => w.planned > 0 || w.done > 0)
           .map(([label, w]) => (
             <span className="badge badge-gap" key={label}>
-              {label} {w.done}/{w.planned}
+              {label} {w.done}
+              {w.planned > 0 ? `/${w.planned}` : ''}
             </span>
           ))}
       </p>
@@ -225,7 +240,7 @@ export default function Today({ db, plan, templates, exercises, sessions, rules,
         <section className="card running-card">
           <span className="badge">En curso</span>
           <p className="card-title">{running.name}</p>
-          <p className="muted small">Empezó a las {timeOf(running.startedAt)}.</p>
+          <p className="muted small">{running.started === false ? 'Sin empezar.' : `Empezó a las ${timeOf(running.startedAt)}.`}</p>
           <div className="actions">
             <button type="button" className="btn btn-primary" onClick={() => onOpenSession(running.id)}>
               Continuar sesión
@@ -294,6 +309,9 @@ export default function Today({ db, plan, templates, exercises, sessions, rules,
           </div>
         )}
         <div className="stack">
+          <button type="button" className="btn btn-secondary" disabled={Boolean(running)} onClick={startCore}>
+            Empezar Core (unos {Math.round(scheduleSeconds(buildCoreSchedule(coreSteps(exercises))) / 60)} min)
+          </button>
           <button type="button" className="btn btn-secondary" disabled={Boolean(running)} onClick={() => startMobility()}>
             Empezar movilidad
           </button>

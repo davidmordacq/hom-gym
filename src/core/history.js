@@ -7,13 +7,15 @@ import { durationMinutes, sessionSummary } from './workout.js'
 export const HISTORY_FILTERS = Object.freeze([
   { id: 'all', label: 'Todas' },
   { id: 'strength', label: 'Fuerza' },
+  { id: 'core', label: 'Core' },
   { id: 'bike', label: 'Bici' },
   { id: 'mobility', label: 'Movilidad' },
 ])
 
-/** Familia de una sesión para filtrar: fuerza, bici (rodillo u outdoor) o movilidad. */
+/** Familia de una sesión para filtrar: fuerza, core, bici (rodillo u outdoor) o movilidad. */
 export function historyGroup(type) {
   if (type === SESSION_TYPES.STRENGTH) return 'strength'
+  if (type === SESSION_TYPES.CORE) return 'core'
   if (type === SESSION_TYPES.MOBILITY) return 'mobility'
   return 'bike'
 }
@@ -50,6 +52,8 @@ export function sessionLine(session, sets, exercises) {
     const summary = sessionSummary(session, sets, exercises)
     parts.push(`${summary.setsDone} ${summary.setsDone === 1 ? 'serie' : 'series'}`)
     if (summary.totalReps > 0) parts.push(`${summary.totalReps} rep.`)
+  } else if (session.type === SESSION_TYPES.CORE) {
+    parts.push(`${session.coreLog?.length ?? 0} de ${(session.steps?.length ?? 0) * (session.timing?.rounds ?? 0)} intervalos`)
   } else {
     if (session.tss) parts.push(`TSS ${session.tss}`)
     if (session.effort) parts.push(`esfuerzo ${session.effort}/10`)
@@ -77,7 +81,7 @@ export function weekEnd(date = new Date()) {
 export function weekProgress({ plan, sessions, today = new Date() }) {
   const from = weekStart(today)
   const to = weekEnd(today)
-  const result = { strength: { done: 0, planned: 0 }, bike: { done: 0, planned: 0 }, mobility: { done: 0, planned: 0 } }
+  const result = { strength: { done: 0, planned: 0 }, core: { done: 0, planned: 0 }, bike: { done: 0, planned: 0 }, mobility: { done: 0, planned: 0 } }
   for (const slot of plan) result[historyGroup(slot.type)].planned += 1
   for (const s of sessions) {
     if (s.status === SESSION_STATUS.DONE && s.date >= from && s.date <= to) result[historyGroup(s.type)].done += 1

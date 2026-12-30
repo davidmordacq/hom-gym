@@ -22,6 +22,16 @@ export const CORE_REST_GROUP = 'core'
 const isStrengthDone = (s) => s.type === SESSION_TYPES.STRENGTH && s.status === SESSION_STATUS.DONE
 const toMs = (iso) => Date.parse(iso)
 
+/**
+ * El bloque de core: todo su tiempo real (con los descansos entre ejercicios, sin las pausas) va al grupo "core",
+ * aunque incluya lumbares, igual que el core de los descansos. Cada intervalo completado cuenta como una serie.
+ */
+const coreSessionStats = (session) => ({
+  byGroup: { [CORE_REST_GROUP]: { seconds: session.activeSeconds ?? 0, sets: session.coreLog?.length ?? 0, reps: 0 } },
+  trackedSeconds: session.activeSeconds ?? 0,
+})
+const isCoreDone = (s) => s.type === SESSION_TYPES.CORE && s.status === SESSION_STATUS.DONE
+
 // ---- Tiempo real de una sesión de fuerza --------------------------------------------------------
 
 /**
@@ -180,10 +190,10 @@ export function summarize({ sessions, sets, exercises, from, to, grain = 'week',
     target[group].reps += stats.reps
   }
   for (const session of sessions) {
-    if (!isStrengthDone(session) || session.date < from || session.date > to) continue
+    if ((!isStrengthDone(session) && !isCoreDone(session)) || session.date < from || session.date > to) continue
     const bucket = byKey.get(bucketStart(session.date, grain))
     if (!bucket) continue
-    const stats = sessionStats(session, setsBySession.get(session.id) ?? [], exercises)
+    const stats = isCoreDone(session) ? coreSessionStats(session) : sessionStats(session, setsBySession.get(session.id) ?? [], exercises)
     for (const [group, value] of Object.entries(stats.byGroup)) {
       sum(bucket.groups, group, value)
       sum(totals, group, value)

@@ -143,7 +143,7 @@ export function weeklyStreak({ plan, sessions, today, trackingFrom = null }) {
 }
 
 /**
- * Cuántas sesiones de esta semana (de fuerza, hechas) han trabajado cada grupo muscular. Cuenta todos los músculos de
+ * Cuántas sesiones de esta semana (de fuerza o de core, hechas) han trabajado cada grupo muscular. Cuenta todos los músculos de
  * cada ejercicio con series y el core hecho en los descansos. Devuelve { grupo: sesiones }.
  */
 export function weekGroupsWorked({ sessions, sets, exercises, today }) {
@@ -152,8 +152,9 @@ export function weekGroupsWorked({ sessions, sets, exercises, today }) {
   const byId = new Map(exercises.map((e) => [e.id, e]))
   const counts = {}
   for (const session of sessions) {
-    if (session.type !== SESSION_TYPES.STRENGTH || session.status !== SESSION_STATUS.DONE || session.date < from || session.date > to) continue
-    const groups = new Set()
+    const isCore = session.type === SESSION_TYPES.CORE && (session.coreLog?.length ?? 0) > 0
+    if ((session.type !== SESSION_TYPES.STRENGTH && !isCore) || session.status !== SESSION_STATUS.DONE || session.date < from || session.date > to) continue
+    const groups = new Set(isCore ? ['core'] : [])
     for (const set of sets) {
       if (set.sessionId !== session.id) continue
       for (const g of byId.get(set.exerciseId)?.muscleGroups ?? []) groups.add(g)

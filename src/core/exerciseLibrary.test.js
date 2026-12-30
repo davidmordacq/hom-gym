@@ -10,9 +10,9 @@ const groupIds = new Set(MUSCLE_GROUPS.map((g) => g.id))
 const scaleIds = new Set(DEFAULT_SCALES.map((s) => s.id))
 
 describe('biblioteca inicial de ejercicios', () => {
-  it('tiene entre 30 y 50 ejercicios', () => {
+  it('tiene entre 30 y 60 ejercicios', () => {
     expect(DEFAULT_EXERCISES.length).toBeGreaterThanOrEqual(30)
-    expect(DEFAULT_EXERCISES.length).toBeLessThanOrEqual(50)
+    expect(DEFAULT_EXERCISES.length).toBeLessThanOrEqual(60)
   })
 
   it('no repite identificadores ni nombres', () => {
@@ -47,7 +47,9 @@ describe('biblioteca inicial de ejercicios', () => {
 
   it('los ejercicios en segundos tienen su propio rango y los demás usan repeticiones', () => {
     const inSeconds = DEFAULT_EXERCISES.filter((e) => e.unit === 'seconds')
-    expect(inSeconds.map((e) => e.id).sort()).toEqual(['boat-hold', 'plank', 'side-plank'])
+    expect(inSeconds.map((e) => e.id).sort()).toEqual([
+      'boat-hold', 'hanging-knee-raise', 'hanging-knee-twist', 'hollow-body-hold', 'plank', 'plank-in-out', 'shoulder-tap-plank', 'side-plank',
+    ])
     for (const exercise of inSeconds) {
       expect(exercise.rules.repRange.min).toBeGreaterThanOrEqual(20)
       const expected = exercise.id === 'boat-hold' ? { min: 20, max: 40 } : { min: 30, max: 45 }

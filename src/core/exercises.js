@@ -96,7 +96,7 @@ export const isLegExercise = (exercise) => regionOfGroup(mainMuscleGroup(exercis
 export function exerciseUsage({ exerciseId, sets = [], sessions = [], templates = [] }) {
   const mine = sets.filter((s) => s.exerciseId === exerciseId)
   const uses = (entry) => entry.exerciseId === exerciseId || entry.coreExerciseId === exerciseId
-  const usedBy = sessions.filter((s) => (s.exercises ?? []).some(uses) || (s.mobilityDone ?? []).includes(exerciseId))
+  const usedBy = sessions.filter((s) => (s.exercises ?? []).some(uses) || (s.mobilityDone ?? []).includes(exerciseId) || (s.started && (s.steps ?? []).some(uses)))
   const inTemplates = templates.filter((t) => (t.items ?? []).some(uses)).map((t) => t.name)
   const sessionIds = new Set([...mine.map((s) => s.sessionId), ...usedBy.map((s) => s.id)])
   return {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { HISTORY_FILTERS, dateText, listHistory, sessionLine, sessionMinutes } from '../core/history.js'
+import { coreSummary, coreTotalTurns } from '../core/coreCircuit.js'
 import { SESSION_STATUS, SESSION_TYPES } from '../core/model.js'
 import { findLevel } from '../core/resistance.js'
 import { toQuickDraft, sessionSummary } from '../core/workout.js'
@@ -89,6 +90,7 @@ export default function History({ db, sessions, exercises, scales, onChanged }) 
     }
     const isStrength = selected.type === SESSION_TYPES.STRENGTH
     const skipped = selected.status === SESSION_STATUS.SKIPPED
+    const isCore = selected.type === SESSION_TYPES.CORE
     const minutes = sessionMinutes(selected)
     const summary = isStrength ? sessionSummary(selected, setsBySession.get(selected.id) ?? [], exercises) : null
     return (
@@ -110,7 +112,7 @@ export default function History({ db, sessions, exercises, scales, onChanged }) 
               {minutes && (
                 <p>
                   <strong>{minutes} min</strong>
-                  {isStrength && selected.startedAt && selected.endedAt ? ` · de ${timeOf(selected.startedAt)} a ${timeOf(selected.endedAt)}` : ''}
+                  {(isStrength || isCore) && selected.startedAt && selected.endedAt ? ` · de ${timeOf(selected.startedAt)} a ${timeOf(selected.endedAt)}` : ''}
                 </p>
               )}
               {isStrength && (
@@ -160,6 +162,24 @@ export default function History({ db, sessions, exercises, scales, onChanged }) 
             )
           })}
 
+        {isCore && (
+          <section className="card">
+            <p className="card-title">
+              {selected.coreLog?.length ?? 0} de {coreTotalTurns(selected)} intervalos
+            </p>
+            <ul className="summary-list">
+              {coreSummary(selected).map((row) => (
+                <li key={row.name}>
+                  <span>{row.name}</span>
+                  <span className="muted small">
+                    {row.times} {row.times === 1 ? 'vez' : 'veces'} · {row.seconds} s
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {selected.mobilityDone?.length > 0 && (
           <section className="card">
             <p className="card-title">Ejercicios hechos ({selected.mobilityDone.length})</p>
@@ -175,7 +195,7 @@ export default function History({ db, sessions, exercises, scales, onChanged }) 
 
         {error && <p className="message message-error">{error}</p>}
         <div className="actions">
-          {!isStrength && selected.source !== 'intervals' && (
+          {!isStrength && !isCore && selected.source !== 'intervals' && (
             <button type="button" className="btn btn-primary" onClick={() => setView({ mode: 'edit', id: selected.id })}>
               Editar
             </button>

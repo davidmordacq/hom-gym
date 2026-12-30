@@ -993,6 +993,7 @@ textarea:focus-visible {
   --t-bike_trainer: #eb6834;
   --t-bike_outdoor: #1baf7a;
   --t-mobility: #6250d6;
+  --t-core: #b5467a;
   --t-missed: #898781;
 }
 
@@ -1081,6 +1082,7 @@ textarea:focus-visible {
 .mk-bike_trainer { --c: var(--t-bike_trainer); }
 .mk-bike_outdoor { --c: var(--t-bike_outdoor); }
 .mk-mobility { --c: var(--t-mobility); }
+.mk-core { --c: var(--t-core); }
 
 .mk-done,
 .mk-extra {
@@ -1156,6 +1158,35 @@ textarea:focus-visible {
 
 .mobility-paused .rest-clock {
   color: var(--muted);
+}
+
+.core-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 24px 16px;
+  border-width: 3px;
+}
+
+.core-work {
+  border-color: var(--accent);
+}
+
+.core-phase {
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.core-name {
+  margin: 0;
+}
+
+.core-clock {
+  font-size: 6rem;
+  line-height: 1;
 }
 
 .routine {

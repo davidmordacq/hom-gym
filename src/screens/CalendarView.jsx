@@ -6,8 +6,8 @@ import { dateText, sessionLine, sessionMinutes } from '../core/history.js'
 import { getAll } from '../storage/db.js'
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
-const LETTERS = { strength: 'F', bike_trainer: 'R', bike_outdoor: 'O', mobility: 'M' }
-const TYPE_NAMES = { strength: 'Fuerza', bike_trainer: 'Rodillo', bike_outdoor: 'Outdoor', mobility: 'Movilidad' }
+const LETTERS = { strength: 'F', bike_trainer: 'R', bike_outdoor: 'O', mobility: 'M', core: 'C' }
+const TYPE_NAMES = { strength: 'Fuerza', bike_trainer: 'Rodillo', bike_outdoor: 'Outdoor', mobility: 'Movilidad', core: 'Core' }
 const KIND_TEXT = {
   done: 'Hecha',
   extra: 'Hecha (no estaba prevista)',

@@ -67,7 +67,7 @@ function useBounds(range, sessions, kinds) {
     return rangeBounds(range, new Date(), dates[0] ?? null)
   }, [range, sessions, kinds])
 }
-const isStrength = (s) => s.type === SESSION_TYPES.STRENGTH
+const isStrength = (s) => s.type === SESSION_TYPES.STRENGTH || s.type === SESSION_TYPES.CORE // lo que cuenta en el resumen
 const isBike = (s) => s.type === SESSION_TYPES.BIKE_TRAINER || s.type === SESSION_TYPES.BIKE_OUTDOOR
 
 // ---- Resumen ---------------------------------------------------------------------------------------------
@@ -123,9 +123,9 @@ function Summary({ sessions, sets, exercises }) {
 
       <section className="card">
         <h2>
-          {METRICS.find((m) => m.id === metric).label} de fuerza {grain === 'week' ? 'por semana' : 'por mes'}
+          {METRICS.find((m) => m.id === metric).label} de fuerza y core {grain === 'week' ? 'por semana' : 'por mes'}
         </h2>
-        {!hasData && <p className="muted">No hay sesiones de fuerza terminadas en este periodo.</p>}
+        {!hasData && <p className="muted">No hay sesiones de fuerza ni de core terminadas en este periodo.</p>}
         <ChartLegend items={colored} />
         <StackedBars
           rows={chart.rows}
@@ -140,7 +140,7 @@ function Summary({ sessions, sets, exercises }) {
         <h2>Totales del periodo</h2>
         <div className="tiles">
           <div className="tile">
-            <span className="muted small">Tiempo de fuerza</span>
+            <span className="muted small">Tiempo de fuerza y core</span>
             <strong>{formatHours(totalHours)}</strong>
           </div>
           {MUSCLE_REGIONS.map((r) => (

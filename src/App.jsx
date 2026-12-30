@@ -14,6 +14,7 @@ import { applyTheme } from './theme.js'
 import { CalendarIcon, ChartIcon, DumbbellIcon, HistoryIcon, HomeIcon, SlidersIcon } from './ui/icons.jsx'
 import Exercises from './screens/Exercises.jsx'
 import History from './screens/History.jsx'
+import CoreRunner from './screens/CoreRunner.jsx'
 import MobilityRunner from './screens/MobilityRunner.jsx'
 import Progress from './screens/Progress.jsx'
 import SessionRunner from './screens/SessionRunner.jsx'
@@ -158,6 +159,15 @@ export default function App() {
       await reload()
     }
     const runningType = state.sessions.find((s) => s.id === runningId)?.type
+    if (runningType === 'core') {
+      return (
+        <div className="app">
+          <main className="screen">
+            <CoreRunner db={state.db} sessionId={runningId} exercises={state.exercises} onExit={exit} onChanged={reload} />
+          </main>
+        </div>
+      )
+    }
     if (runningType === 'mobility') {
       return (
         <div className="app">
