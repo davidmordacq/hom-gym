@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  BIKE_FILTERS, GRAINS, RANGES, bikeSummary, chartRows, exerciseProgress, exercisesWithHistory, formatHours, formatMetric, formatNumber,
+  BIKE_FILTERS, GRAINS, RANGES, bikeSummary, cardioTotals, chartRows, exerciseProgress, exercisesWithHistory, formatHours, formatMetric, formatNumber,
   groupTable, rangeBounds, shortDate, summarize,
 } from '../core/analysis.js'
 import { MUSCLE_GROUPS, MUSCLE_REGIONS } from '../core/defaultData.js'
@@ -67,7 +67,7 @@ function useBounds(range, sessions, kinds) {
     return rangeBounds(range, new Date(), dates[0] ?? null)
   }, [range, sessions, kinds])
 }
-const isStrength = (s) => s.type === SESSION_TYPES.STRENGTH || s.type === SESSION_TYPES.CORE // lo que cuenta en el resumen
+const isStrength = (s) => s.type === SESSION_TYPES.STRENGTH || s.type === SESSION_TYPES.CORE || s.type === SESSION_TYPES.CARDIO // lo que cuenta en el resumen
 const isBike = (s) => s.type === SESSION_TYPES.BIKE_TRAINER || s.type === SESSION_TYPES.BIKE_OUTDOOR
 
 // ---- Resumen ---------------------------------------------------------------------------------------------
@@ -91,6 +91,8 @@ function Summary({ sessions, sets, exercises }) {
   const fmt = (v) => formatMetric(v, metric)
   const fmtTick = (v) => (metric === 'hours' ? `${formatNumber(v, 1)}` : formatNumber(v, 0))
   const hasData = summary.buckets.some((b) => Object.keys(b.groups).length > 0)
+
+  const cardio = useMemo(() => cardioTotals({ sessions, from, to }), [sessions, from, to])
 
   const toggleGroup = (id) => setGroups((current) => (current.includes(id) ? current.filter((g) => g !== id) : [...current, id]))
 
@@ -135,6 +137,23 @@ function Summary({ sessions, sets, exercises }) {
           ariaLabel={`Barras de ${METRICS.find((m) => m.id === metric).label.toLowerCase()} por ${grain === 'week' ? 'semana' : 'mes'}`}
         />
       </section>
+
+      {cardio.count > 0 && (
+        <section className="card">
+          <h2>Cardio en el periodo</h2>
+          <div className="tiles">
+            <div className="tile">
+              <span className="muted small">Tiempo</span>
+              <strong>{formatHours(cardio.minutes / 60)}</strong>
+            </div>
+            <div className="tile">
+              <span className="muted small">Sesiones</span>
+              <strong>{cardio.count}</strong>
+            </div>
+          </div>
+          <p className="muted small">Va aparte: no se reparte entre músculos.</p>
+        </section>
+      )}
 
       <section className="card">
         <h2>Totales del periodo</h2>

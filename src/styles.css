@@ -994,6 +994,7 @@ textarea:focus-visible {
   --t-bike_outdoor: #1baf7a;
   --t-mobility: #6250d6;
   --t-core: #b5467a;
+  --t-cardio: #b3721a;
   --t-missed: #898781;
 }
 
@@ -1083,6 +1084,7 @@ textarea:focus-visible {
 .mk-bike_outdoor { --c: var(--t-bike_outdoor); }
 .mk-mobility { --c: var(--t-mobility); }
 .mk-core { --c: var(--t-core); }
+.mk-cardio { --c: var(--t-cardio); }
 
 .mk-done,
 .mk-extra {
@@ -1356,4 +1358,38 @@ textarea:focus-visible {
   list-style: none;
   margin: 8px 0;
   padding: 0;
+}
+
+.cardio-video img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+a.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+
+.cardio-part {
+  margin: 16px 0 4px;
+}
+
+.cardio-item {
+  display: flex;
+  gap: 10px;
+}
+
+.cardio-at {
+  flex: none;
+  width: 44px;
+}
+
+.cardio-english {
+  display: block;
 }

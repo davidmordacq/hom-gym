@@ -36,6 +36,7 @@ export const SESSION_TYPES = Object.freeze({
   STRENGTH: 'strength',
   MOBILITY: 'mobility',
   CORE: 'core', // bloque de core por tiempo, independiente de la fuerza
+  CARDIO: 'cardio', // rutinas que se siguen con un vídeo
   BIKE_TRAINER: 'bike_trainer', // rodillo
   BIKE_OUTDOOR: 'bike_outdoor',
 })

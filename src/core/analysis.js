@@ -354,6 +354,16 @@ export function bikeSummary({ sessions, from, to, grain = 'week', type = 'all', 
   return { rows: buckets.map(({ key, label, minutes, tss, count }) => ({ key, label, minutes, tss, count })), totals }
 }
 
+// ---- Cardio --------------------------------------------------------------------------------------
+
+/** Sesiones y minutos de cardio hechos en un periodo. Va aparte: no se reparte entre músculos. */
+export function cardioTotals({ sessions, from, to }) {
+  const done = sessions.filter(
+    (s) => s.type === SESSION_TYPES.CARDIO && s.status === SESSION_STATUS.DONE && s.date >= from && s.date <= to,
+  )
+  return { count: done.length, minutes: done.reduce((total, s) => total + (s.durationMin ?? 0), 0) }
+}
+
 // ---- Formato -------------------------------------------------------------------------------------
 
 /** Número con coma decimal y como mucho `digits` decimales: 1,5 · 12 · 0,3. */

@@ -95,7 +95,7 @@ describe('semana (de lunes a domingo)', () => {
       session('e', '2026-11-12', 'strength', 'in_progress'), // en curso: no cuenta
     ]
     const progress = weekProgress({ plan: DEFAULT_WEEK_PLAN, sessions, today: new Date(2026, 10, 12) })
-    expect(progress).toEqual({ strength: { done: 1, planned: 3 }, core: { done: 0, planned: 0 }, bike: { done: 1, planned: 4 }, mobility: { done: 0, planned: 2 } })
+    expect(progress).toEqual({ strength: { done: 1, planned: 3 }, core: { done: 0, planned: 0 }, cardio: { done: 0, planned: 0 }, bike: { done: 1, planned: 4 }, mobility: { done: 0, planned: 2 } })
   })
 
   it('puede haber más hechas que previstas (sesiones fuera del plan)', () => {

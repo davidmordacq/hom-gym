@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { HISTORY_FILTERS, dateText, listHistory, sessionLine, sessionMinutes } from '../core/history.js'
+import { findCardioVideo } from '../core/cardioLibrary.js'
+import { youtubeWatchUrl } from '../core/youtube.js'
+import CardioExercises from '../ui/CardioExercises.jsx'
 import { coreSummary, coreTotalTurns } from '../core/coreCircuit.js'
 import { SESSION_STATUS, SESSION_TYPES } from '../core/model.js'
 import { findLevel } from '../core/resistance.js'
@@ -91,6 +94,7 @@ export default function History({ db, sessions, exercises, scales, onChanged }) 
     const isStrength = selected.type === SESSION_TYPES.STRENGTH
     const skipped = selected.status === SESSION_STATUS.SKIPPED
     const isCore = selected.type === SESSION_TYPES.CORE
+    const cardio = selected.type === SESSION_TYPES.CARDIO ? findCardioVideo(selected.cardioId) : null
     const minutes = sessionMinutes(selected)
     const summary = isStrength ? sessionSummary(selected, setsBySession.get(selected.id) ?? [], exercises) : null
     return (
@@ -177,6 +181,18 @@ export default function History({ db, sessions, exercises, scales, onChanged }) 
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {cardio && !skipped && (
+          <section className="card">
+            <p className="card-title">{cardio.title}</p>
+            <p className="small">
+              <a href={youtubeWatchUrl(cardio.videoId)} target="_blank" rel="noreferrer">
+                Ver vídeo en YouTube
+              </a>
+            </p>
+            <CardioExercises video={cardio} />
           </section>
         )}
 

@@ -51,7 +51,7 @@ export default function SlotForm({ initial, templates, isNew, onSave, onDelete, 
         <label className="field">
           <span className="field-label">Tipo</span>
           <select value={draft.type} onChange={(e) => changeType(e.target.value)}>
-            {Object.values(SESSION_TYPES).filter((type) => type !== SESSION_TYPES.CORE).map((type) => (
+            {Object.values(SESSION_TYPES).filter((type) => type !== SESSION_TYPES.CORE && type !== SESSION_TYPES.CARDIO).map((type) => (
               <option key={type} value={type}>
                 {SESSION_TYPE_LABELS[type]}
               </option>

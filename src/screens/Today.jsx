@@ -10,6 +10,7 @@ import { setSetting } from '../storage/db.js'
 import { discardSession, saveSession } from '../storage/sessions.js'
 import { buildBackupFile, canShareFiles, downloadBackup, markBackupDone, shareBackup } from '../ui/backupFile.js'
 import { SESSION_TYPE_LABELS } from '../ui/labels.js'
+import Cardio from './Cardio.jsx'
 import QuickLog from './QuickLog.jsx'
 
 const timeOf = (iso) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
@@ -133,6 +134,7 @@ function BackupReminder({ db, status, onChanged }) {
 
 export default function Today({ db, plan, templates, exercises, sessions, rules, restSeconds, perSideRestSeconds, lastBackupAt, backupSnoozedUntil, onOpenSession, onChanged }) {
   const [logging, setLogging] = useState(null) // { type, slot }
+  const [showCardio, setShowCardio] = useState(false)
   const [error, setError] = useState(null)
   const now = new Date()
   const todayIso = toIsoDate(now)
@@ -197,6 +199,8 @@ export default function Today({ db, plan, templates, exercises, sessions, rules,
     }
   }
 
+  if (showCardio) return <Cardio db={db} onBack={() => setShowCardio(false)} onChanged={onChanged} />
+
   if (logging) {
     return (
       <QuickLog
@@ -222,6 +226,7 @@ export default function Today({ db, plan, templates, exercises, sessions, rules,
         {[
           ['Fuerza', week.strength],
           ['Core', week.core],
+          ['Cardio', week.cardio],
           ['Bici', week.bike],
           ['Movilidad', week.mobility],
         ]
@@ -311,6 +316,9 @@ export default function Today({ db, plan, templates, exercises, sessions, rules,
         <div className="stack">
           <button type="button" className="btn btn-secondary" disabled={Boolean(running)} onClick={startCore}>
             Core
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setShowCardio(true)}>
+            Cardio
           </button>
           <button type="button" className="btn btn-secondary" disabled={Boolean(running)} onClick={() => startMobility()}>
             Movilidad

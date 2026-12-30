@@ -8,14 +8,16 @@ export const HISTORY_FILTERS = Object.freeze([
   { id: 'all', label: 'Todas' },
   { id: 'strength', label: 'Fuerza' },
   { id: 'core', label: 'Core' },
+  { id: 'cardio', label: 'Cardio' },
   { id: 'bike', label: 'Bici' },
   { id: 'mobility', label: 'Movilidad' },
 ])
 
-/** Familia de una sesión para filtrar: fuerza, core, bici (rodillo u outdoor) o movilidad. */
+/** Familia de una sesión para filtrar: fuerza, core, cardio, bici (rodillo u outdoor) o movilidad. */
 export function historyGroup(type) {
   if (type === SESSION_TYPES.STRENGTH) return 'strength'
   if (type === SESSION_TYPES.CORE) return 'core'
+  if (type === SESSION_TYPES.CARDIO) return 'cardio'
   if (type === SESSION_TYPES.MOBILITY) return 'mobility'
   return 'bike'
 }
@@ -81,7 +83,7 @@ export function weekEnd(date = new Date()) {
 export function weekProgress({ plan, sessions, today = new Date() }) {
   const from = weekStart(today)
   const to = weekEnd(today)
-  const result = { strength: { done: 0, planned: 0 }, core: { done: 0, planned: 0 }, bike: { done: 0, planned: 0 }, mobility: { done: 0, planned: 0 } }
+  const result = { strength: { done: 0, planned: 0 }, core: { done: 0, planned: 0 }, cardio: { done: 0, planned: 0 }, bike: { done: 0, planned: 0 }, mobility: { done: 0, planned: 0 } }
   for (const slot of plan) result[historyGroup(slot.type)].planned += 1
   for (const s of sessions) {
     if (s.status === SESSION_STATUS.DONE && s.date >= from && s.date <= to) result[historyGroup(s.type)].done += 1

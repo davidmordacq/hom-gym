@@ -372,6 +372,7 @@ export function toQuickDraft(session) {
     tss: session.tss ?? '',
     effort: session.effort ?? '',
     notes: session.notes ?? '',
+    ...(session.cardioId ? { cardioId: session.cardioId } : {}),
   }
 }
 
@@ -381,7 +382,8 @@ export function toQuickDraft(session) {
  */
 export function validateQuickLog(input, { now = new Date(), id = input.id || newSessionId(now.getTime()) } = {}) {
   const errors = []
-  if (!QUICK_TYPES.includes(input.type)) errors.push('Elige el tipo de sesión.')
+  // El cardio no se registra a mano desde Hoy, pero sí se puede corregir en el historial.
+  if (![...QUICK_TYPES, SESSION_TYPES.CARDIO].includes(input.type)) errors.push('Elige el tipo de sesión.')
 
   const date = String(input.date ?? '')
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
@@ -428,6 +430,7 @@ export function validateQuickLog(input, { now = new Date(), id = input.id || new
       tss,
       effort,
       notes: String(input.notes ?? '').trim(),
+      ...(input.cardioId ? { cardioId: input.cardioId } : {}),
     },
   }
 }
