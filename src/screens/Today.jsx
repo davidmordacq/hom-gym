@@ -310,7 +310,7 @@ export default function Today({ db, plan, templates, exercises, sessions, rules,
         )}
         <div className="stack">
           <button type="button" className="btn btn-secondary" disabled={Boolean(running)} onClick={startCore}>
-            Empezar Core (unos {Math.round(scheduleSeconds(buildCoreSchedule(coreSteps(exercises))) / 60)} min)
+            Empezar Core · unos {Math.round(scheduleSeconds(buildCoreSchedule(coreSteps(exercises))) / 60)} min
           </button>
           <button type="button" className="btn btn-secondary" disabled={Boolean(running)} onClick={() => startMobility()}>
             Empezar movilidad

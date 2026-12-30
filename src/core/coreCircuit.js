@@ -25,6 +25,24 @@ export const CORE_CIRCUIT = Object.freeze([
   { exerciseId: 'plank-in-out', name: 'In & out, open & close', pace: 'jump' },
 ])
 
+/**
+ * Qué fotograma del vídeo enseña mejor cada ejercicio (son imágenes que genera YouTube del propio vídeo; se revisaron a
+ * ojo). `zoom` acerca a la persona cuando sale pequeña, centrándose en `origin`.
+ */
+const CORE_FRAMES = Object.freeze({
+  Np9dowU1C4o: { frame: 'hq2' }, // hollow body hold
+  '45t3tTcRcKE': { frame: 'hq2' }, // plancha lateral
+  'b6ISbdie4u4': { frame: 'hq2', zoom: 1.8, origin: '80% 25%' }, // rodillas al pecho colgado
+  vxaPBQdVaQg: { frame: 'hq2' }, // superman
+})
+
+/** Foto de un vídeo: { src, zoom, origin }. Si David cambia el vídeo, se usa la portada del nuevo. */
+export function corePhoto(videoId) {
+  if (!videoId) return null
+  const { frame = 'hqdefault', zoom = 1, origin = '50% 50%' } = CORE_FRAMES[videoId] ?? {}
+  return { src: `https://i.ytimg.com/vi/${videoId}/${frame}.jpg`, zoom, origin }
+}
+
 /** Los turnos del circuito cuyos ejercicios existen y no están archivados. */
 export function coreSteps(exercises, circuit = CORE_CIRCUIT) {
   const available = new Set(exercises.filter((e) => !e.archived).map((e) => e.id))

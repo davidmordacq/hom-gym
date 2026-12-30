@@ -193,6 +193,26 @@ export async function updateGobletNotesIfNeeded(db) {
   return true
 }
 
+const OLD_SUPERMAN_VIDEO = 'https://www.youtube.com/watch?v=jTNpZIl1qU0'
+
+/**
+ * Cambia el vídeo del superman (en inglés y donde casi no se veía el ejercicio) por el nuevo en español, una sola vez y
+ * solo si David no había puesto otro (ajuste "supermanVideoUpdated"). Devuelve true si lo cambió.
+ */
+export async function updateSupermanVideoIfNeeded(db) {
+  if (await getSetting(db, 'supermanVideoUpdated', false)) return false
+  const stored = await get(db, 'exercises', 'superman')
+  if (!stored) return false
+  const settings = [{ key: 'supermanVideoUpdated', value: true }]
+  if (stored.videoUrl !== OLD_SUPERMAN_VIDEO) {
+    await writeAll(db, { settings })
+    return false
+  }
+  const { videoUrl, videoChannel } = DEFAULT_EXERCISES.find((e) => e.id === 'superman')
+  await writeAll(db, { exercises: [{ ...stored, videoUrl, videoChannel }], settings })
+  return true
+}
+
 /**
  * Cambios de David en la rutina de movilidad, una sola vez por dispositivo (ajuste "mobilityRoutineTrimmed"):
  * retira los ejercicios que quitó (si alguno está en el historial, se archiva en vez de borrarse) y pone la cosaca

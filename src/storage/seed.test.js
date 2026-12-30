@@ -7,6 +7,7 @@ import { get, getAll, getSetting, openDb, put, putMany, remove, replaceAll } fro
 import {
   seedIfNeeded, seedLibraryIfNeeded, seedLowerSquatsIfNeeded, seedPlanksInCorePoolIfNeeded, seedScaleLevelsIfNeeded,
   seedSingleLegSquatIfNeeded, seedTemplatesIfNeeded, trimMobilityRoutineIfNeeded, updateGobletNotesIfNeeded,
+  updateSupermanVideoIfNeeded,
 } from './seed.js'
 
 let db
@@ -364,6 +365,29 @@ describe('updateGobletNotesIfNeeded (descripción de la goblet)', () => {
 
   it('sin la goblet (borrada o aún no cargada) no hace nada', async () => {
     expect(await updateGobletNotesIfNeeded(db)).toBe(false)
+    expect(await getAll(db, 'exercises')).toEqual([])
+  })
+})
+
+describe('updateSupermanVideoIfNeeded (vídeo del superman)', () => {
+  const superman = DEFAULT_EXERCISES.find((e) => e.id === 'superman')
+  const OLD = 'https://www.youtube.com/watch?v=jTNpZIl1qU0'
+
+  it('cambia el vídeo antiguo por el nuevo, una sola vez', async () => {
+    await put(db, 'exercises', { ...superman, videoUrl: OLD, videoChannel: 'MoveU' })
+    expect(await updateSupermanVideoIfNeeded(db)).toBe(true)
+    expect(await get(db, 'exercises', 'superman')).toMatchObject({ videoUrl: superman.videoUrl, videoChannel: 'Deportika Online' })
+    expect(await updateSupermanVideoIfNeeded(db)).toBe(false)
+  })
+
+  it('si David había puesto otro, no lo pisa', async () => {
+    await put(db, 'exercises', { ...superman, videoUrl: 'https://youtu.be/abcdefghijk' })
+    expect(await updateSupermanVideoIfNeeded(db)).toBe(false)
+    expect((await get(db, 'exercises', 'superman')).videoUrl).toBe('https://youtu.be/abcdefghijk')
+  })
+
+  it('sin el ejercicio no hace nada', async () => {
+    expect(await updateSupermanVideoIfNeeded(db)).toBe(false)
     expect(await getAll(db, 'exercises')).toEqual([])
   })
 })

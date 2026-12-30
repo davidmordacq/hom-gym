@@ -1,15 +1,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  CORE_PACE_TEXT, beginCore, buildCoreSchedule, completedCoreWork, coreCue, coreElapsed, coreSummary, coreTotalTurns,
+  CORE_PACE_TEXT, beginCore, buildCoreSchedule, completedCoreWork, coreCue, coreElapsed, corePhoto, coreSummary, coreTotalTurns,
   finishCoreSession, recoverCoreSession, repeatCoreSegment, resumeCoreSession, scheduleSeconds, segmentIndexAt, skipCoreSegment,
 } from '../core/coreCircuit.js'
 import { formatClock, pauseSession } from '../core/workout.js'
-import { parseYoutubeId } from '../core/youtube.js'
+import { parseYoutubeId, youtubeWatchUrl } from '../core/youtube.js'
 import { discardSession, loadSession, saveSession } from '../storage/sessions.js'
 import { cueBeep, keepScreenAwake, unlockAudio } from '../ui/feedback.js'
 import VideoPlayer from '../ui/VideoPlayer.jsx'
 
 const PHASE_TEXT = { prep: 'Prepárate', rest: 'Descanso. Colócate para', work: '¡Dale!' }
+
+/** Foto del ejercicio, sacada de su vídeo. Sin internet no carga y simplemente no se muestra. */
+function Photo({ videoId, alt, className }) {
+  const [failed, setFailed] = useState(null)
+  const photo = corePhoto(videoId)
+  if (!photo || failed === photo.src) return null
+  return (
+    <span className={className}>
+      <img
+        src={photo.src}
+        alt={alt}
+        style={photo.zoom > 1 ? { transform: `scale(${photo.zoom})`, transformOrigin: photo.origin } : undefined}
+        onError={() => setFailed(photo.src)}
+      />
+    </span>
+  )
+}
 
 /**
  * Bloque de core en marcha: va solo, sin tocar el móvil (cuenta atrás, pitidos y paso al siguiente). Antes de
@@ -214,11 +231,16 @@ export default function CoreRunner({ db, sessionId, exercises, onExit, onChanged
               const videoId = parseYoutubeId(exercise?.videoUrl ?? '')
               return (
                 <li key={`${step.exerciseId}-${step.name}`}>
-                  <button type="button" className="routine-name" aria-expanded={open} onClick={() => setOpenStep(open ? null : i)}>
-                    <span className="exercise-name">
-                      {i + 1}. {step.name}
+                  <button type="button" className="routine-name core-routine" aria-expanded={open} onClick={() => setOpenStep(open ? null : i)}>
+                    <span className="core-row">
+                      <span>
+                        <span className="exercise-name">
+                          {i + 1}. {step.name}
+                        </span>
+                        <span className="muted small">{CORE_PACE_TEXT[step.pace]}</span>
+                      </span>
+                      <Photo videoId={videoId} alt="" className="core-thumb" />
                     </span>
-                    <span className="muted small">{CORE_PACE_TEXT[step.pace]}</span>
                   </button>
                   {open && (
                     <div className="routine-detail">
@@ -242,6 +264,8 @@ export default function CoreRunner({ db, sessionId, exercises, onExit, onChanged
   const nextStep = session.steps[segment.stepIndex + 1] ?? (segment.round < session.timing.rounds ? session.steps[0] : null)
   const paused = Boolean(session.pausedAt)
   const resting = segment.kind !== 'work'
+  const videoId = parseYoutubeId(byId.get(step.exerciseId)?.videoUrl ?? '')
+  const percentLeft = total > 0 ? Math.max(0, Math.min(100, Math.round(((total - elapsed) / total) * 100))) : 0
 
   return (
     <>
@@ -261,14 +285,38 @@ export default function CoreRunner({ db, sessionId, exercises, onExit, onChanged
           {Math.max(0, Math.ceil(segment.end - elapsed))}
         </span>
         <span className="muted">{CORE_PACE_TEXT[step.pace]}</span>
+        {videoId && (
+          <a className="core-video" href={youtubeWatchUrl(videoId)} target="_blank" rel="noreferrer" onClick={pauseNow}>
+            <Photo videoId={videoId} alt={`Cómo es: ${step.name}`} className="core-photo" />
+            <span>▶ Ver vídeo en YouTube (se pone en pausa)</span>
+          </a>
+        )}
       </section>
 
       {paused && <p className="muted small">Al continuar tienes {session.timing.rest} s para colocarte y el ejercicio empieza de nuevo.</p>}
 
-      <p className="muted small">
-        {nextStep ? `Después: ${nextStep.name}` : 'Es el último ejercicio.'} · llevas {completedCoreWork(session, schedule).length} de{' '}
-        {coreTotalTurns(session)} · quedan {formatClock(Math.max(0, Math.round(total - elapsed)))}
-      </p>
+      <div className="core-progress">
+        <p className="core-progress-text">
+          <span>
+            Llevas {completedCoreWork(session, schedule).length} de {coreTotalTurns(session)} ejercicios
+          </span>
+          <span>quedan {formatClock(Math.max(0, Math.round(total - elapsed)))}</span>
+        </p>
+        <div
+          className="core-bar"
+          role="progressbar"
+          aria-label="Progreso del bloque"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={100 - percentLeft}
+        >
+          <span style={{ width: `${100 - percentLeft}%` }} />
+        </div>
+        <p className="core-progress-text">
+          <span className="muted small">{nextStep ? `Después: ${nextStep.name}` : 'Es el último ejercicio.'}</span>
+          <strong>Queda el {percentLeft} %</strong>
+        </p>
+      </div>
 
       <div className="actions">
         <button

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CORE_CIRCUIT, CORE_TIMING, beginCore, buildCoreSchedule, completedCoreWork, coreCue, coreElapsed, coreSteps, coreSummary,
+  CORE_CIRCUIT, CORE_TIMING, beginCore, buildCoreSchedule, completedCoreWork, coreCue, coreElapsed, corePhoto, coreSteps, coreSummary,
   coreTotalTurns, finishCoreSession, recoverCoreSession, repeatCoreSegment, resumeCoreSession, scheduleSeconds, segmentIndexAt, skipCoreSegment, startCoreSession,
 } from './coreCircuit.js'
 import { summarize } from './analysis.js'
@@ -18,6 +18,12 @@ const schedule = buildCoreSchedule(coreSteps(DEFAULT_EXERCISES))
 describe('circuito de core', () => {
   it('todos los ejercicios del circuito están en la biblioteca', () => {
     expect(coreSteps(DEFAULT_EXERCISES)).toHaveLength(CORE_CIRCUIT.length)
+  })
+
+  it('cada ejercicio tiene foto del vídeo que se ve en la app', () => {
+    expect(corePhoto('Np9dowU1C4o').src).toBe('https://i.ytimg.com/vi/Np9dowU1C4o/hq2.jpg')
+    expect(corePhoto('abcdefghijk')).toMatchObject({ src: 'https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg', zoom: 1 })
+    expect(corePhoto(null)).toBeNull()
   })
 
   it('tres vueltas de 45 s con 15 s de descanso caben en 25-30 minutos', () => {

@@ -261,8 +261,8 @@ export const DEFAULT_EXERCISES = [
     muscleGroups: ['back'],
     resistanceType: R,
     scaleId: null,
-    videoUrl: watch('jTNpZIl1qU0'),
-    videoChannel: 'MoveU',
+    videoUrl: watch('vxaPBQdVaQg'),
+    videoChannel: 'Deportika Online',
     notes: 'Tumbado boca abajo, eleva brazos y piernas a la vez, aguanta un segundo y baja con control.',
   },
   {
